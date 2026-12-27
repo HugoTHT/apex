@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>APEX</title>
+<meta name="claude:search" content="Carnet de musculation en français, minimaliste, beige et marron, avec un schéma animé par exercice. On colle un programme de un à trois mois, l'app propose la charge de chaque exercice, on touche un rond par série faite. Historique, progression par exercice et modification du programme.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f8f0e4"><meta name="apple-mobile-web-app-title" content="APEX">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+/* Beige et marron ; l'orange signale un progrès et le muscle travaillé. */
+:root{color-scheme:light;--bg:#f8f0e4;--ink:#43291a;--mut:#7d6350;--line:#e5d5c0;--soft:#efe1cd;--on:#ef8a3c;--up:#a94f10;--bad:#a5301f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-text-size-adjust:100%}
+main{max-width:540px;margin:auto;padding:calc(28px + env(safe-area-inset-top,0px)) 24px calc(120px + env(safe-area-inset-bottom,0px))}
+h1{font-size:38px;line-height:1.08;font-weight:600;letter-spacing:-.03em;margin:0;overflow-wrap:break-word}h2{font-size:20px;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:0}
+p{margin:0}.m{color:var(--mut);font-size:15px}.up{color:var(--up)}.bad{color:var(--bad)}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;margin:0}button{cursor:pointer;min-height:44px;text-align:left;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--up);outline-offset:3px}
+.go{display:block;width:100%;min-height:58px;border-radius:29px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;margin-top:28px}.go:disabled{opacity:.3}
+.lk{color:var(--mut);font-size:15px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:60px;padding:12px 0;border-bottom:1px solid var(--line)}.row>:last-child{flex:none;text-align:right}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:-10px 0 18px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:0 1 180px;min-height:58px;text-align:center;font-size:15px;color:var(--mut)}nav button[aria-current]{color:var(--ink);font-weight:600}
+input[type=text],textarea{display:block;width:100%;min-height:50px;font-size:17px;border-bottom:1px solid var(--line);padding:8px 0;outline-offset:6px}textarea{background:var(--soft);border:0;border-radius:14px;padding:14px;resize:vertical}
+label{display:block;margin-top:22px;color:var(--mut);font-size:15px}label input,label textarea{color:var(--ink)}
+#toast{position:fixed;left:24px;right:24px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:492px;margin:auto;background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:14px;font-size:15px}
+.arc{display:block;width:100%;margin:18px 0 6px}
+.ex{border-bottom:1px solid var(--line)}.ex>.row{border:0}.open{padding:22px 0 14px}
+.kg{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;margin:22px 0 6px}
+.kg button,.adj button.s{width:56px;height:56px;border-radius:50%;background:var(--soft);font-size:26px;font-weight:300;text-align:center}
+.kg div{display:flex;justify-content:center;align-items:baseline;gap:6px}.kg input{width:4.2ch;min-height:0;border:0;padding:0;font-size:60px;line-height:1.1;font-weight:600;letter-spacing:-.04em;text-align:right}.kg input::placeholder{color:var(--line)}
+.sets{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:22px 0 14px}
+.sets button{width:62px;height:62px;border-radius:50%;border:1.5px solid var(--line);color:var(--mut);font-size:20px;text-align:center}.sets .d{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}.sets .d.b{background:var(--on);border-color:var(--on);color:var(--ink)}.sets .o{outline:1.5px solid var(--mut);outline-offset:3px}
+.adj{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;text-align:center;padding:6px 0 12px}.adj .lk{min-height:32px;text-align:center}
+.seg{display:flex;gap:24px;margin:20px 0 8px}.seg button{color:var(--mut)}.seg [aria-pressed=true]{color:var(--ink);font-weight:600}
+.big{display:flex;gap:32px;margin:28px 0}.big b{display:block;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.03em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.th{flex:none;width:58px;height:58px;border-radius:14px;background:var(--soft);display:block}.ln{display:flex;align-items:center;gap:14px}.row.i{padding:9px 0}
+.fig{background:var(--soft);border-radius:22px;margin:16px 0 8px;display:flex}.fig svg{display:block;width:100%;flex:1}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin-top:18px}.pick button{align-self:start;font-size:13px;line-height:1.3;text-align:center;color:var(--mut)}.pick svg{display:block;width:100%;background:var(--soft);border-radius:16px;margin-bottom:6px}.pick [aria-pressed=true]{color:var(--ink);font-weight:600}.pick [aria-pressed=true] svg{outline:2px solid var(--on)}
+</style></head><body>
+<main id="app"></main><nav id="nav"></nav><div id="toast" role="status" hidden></div>
+<script src="exos.js"></script>
+<script>
+{
+const KEY='apex-v1',GH='apex-github',HOSTED=/github\.io$|^localhost$|^127\./.test(location.hostname);
+const FORMAT=`PROGRAMME: Nom du programme
+DURÉE: 8 semaines
+DÉCHARGE: 4, 8
+NOTE: une consigne générale (facultatif)
+
+PHASE: Mois 1 | semaines 1-4
+SÉANCE: Pecs A
+Développé couché barre | 4x5-8 | 110 kg | RIR 2 | +2,5 kg | repos 3 min | omoplates serrées
+Développé incliné haltères | 3x8-12 | 32 kg | RIR 1 | +2 kg
+Tractions lestées | 4x6-10 | PDC+14 kg
+Planche | 3x20-30 s | PDC
+
+PHASE: Mois 2 | semaines 5-8
+SÉANCE: Pecs A
+Développé couché barre | 5x4-6 | RIR 1 | +2,5 kg`;
+const BRIEF=`Donne-moi le programme final dans un bloc de code, exactement dans ce format, pour que je le colle dans mon app APEX :
+
+${FORMAT}
+
+Règles :
+- une ligne par exercice, éléments séparés par |. Obligatoires : le nom, puis séries x reps.
+- charge : « 110 kg », « PDC » (poids du corps) ou « PDC+14 kg » (lest). Haltères : poids d'un seul haltère. Sans charge, l'app me la demandera la première fois.
+- « +2,5 kg » = palier de progression. RIR, repos et consigne sont facultatifs.
+- PHASE seulement si les séances changent au cours du programme ; les semaines doivent couvrir toute la durée.
+- DÉCHARGE = numéros des semaines légères (l'app réduit elle-même séries et charges), à omettre s'il n'y en a pas.
+- garde le même nom pour un même exercice, pour que mon historique suive.
+- pas de gras, pas de tableau, pas de texte dans le bloc hors de ce format.`;
+const DEMO=`PROGRAMME: Exemple
+DURÉE: 8 semaines
+DÉCHARGE: 4, 8
+SÉANCE: Pecs et épaules
+Développé couché barre | 4x5-8 | 100 kg | RIR 2 | +2,5 kg | repos 3 min
+Développé incliné haltères | 3x8-12 | 30 kg | RIR 1 | +2 kg
+Élévations latérales | 4x12-20 | 10 kg | +1 kg
+SÉANCE: Dos
+Tractions lestées | 4x6-10 | PDC+10 kg | +2,5 kg
+Rowing machine | 4x8-12 | 60 kg | +5 kg
+SÉANCE: Bras
+Curl barre EZ | 4x8-12 | 35 kg
+Extension poulie corde | 4x10-15 | 25 kg`;
+
+/* ---------- données ---------- */
+const blank=()=>({v:1,prog:null,week:1,done:[],logs:[],draft:null,past:[],img:{}});
+let db=blank(),ui={tab:'home',page:null,seg:'ex',imp:'',pick:null};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)db={...blank(),...s}}catch(e){}
+const $=i=>document.getElementById(i),uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>{const v=parseFloat(String(s??'').replace(/\s/g,'').replace(',','.'));return isFinite(v)&&v>=0?v:null};
+const fmt=n=>n==null?'–':(Math.round(n*100)/100).toLocaleString('fr-FR',{maximumFractionDigits:2});
+const day=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const short=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const pl=(n,w)=>n+' '+w+(n>1?'s':'');
+function save(push){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Enregistrement impossible sur cet appareil.')}if(push)backup()}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
+
+/* ---------- lecture et écriture d'un programme en texte ---------- */
+const reps=t=>{const m=t.trim().match(/^(\d+)(?:\s*(?:-|–|—|à)\s*(\d+))?\s*(secondes?|sec|s|mètres?|m)?(?![a-zà-ÿ])\s*(.*)$/i);if(!m)return null;const lo=+m[1],hi=+(m[2]||m[1]);if(!lo||hi<lo)return null;return{lo,hi,u:!m[3]?'':/^s/i.test(m[3])?'s':'m',x:m[4].replace(/^reps?\.?\s*/i,'')}};
+const defInc=n=>/halt/i.test(n)?2:2.5;
+function parseEx(line){
+ const c=line.split('|').map(s=>s.trim()).filter(Boolean),n=c.shift(),e={id:uid(),n,s:0,lo:0,hi:0,u:'',kg:null,pdc:false,inc:defInc(n||''),rir:'',rest:'',note:'',at:Date.now()},notes=[];
+ for(const t of c){let m;
+  if(!e.s&&(m=t.match(/^(\d+)\s*[x×*]\s*(.+)$/i))){const r=reps(m[2]);if(!r||!+m[1]||+m[1]>12)return null;e.s=+m[1];e.lo=r.lo;e.hi=r.hi;e.u=r.u;if(r.x)notes.push(r.x)}
+  else if(m=t.match(/^(?:pdc|poids du corps)\s*(?:\+\s*([\d.,]+)\s*(?:kg)?)?$/i)){e.pdc=true;e.kg=m[1]?num(m[1]):0}
+  else if(m=t.match(/^\+\s*([\d.,]+)\s*(?:kg)?$/i))e.inc=num(m[1])||e.inc;
+  else if(m=t.match(/^([\d.,]+)\s*kg$/i))e.kg=num(m[1]);
+  else if(m=t.match(/^rir\s*:?\s*(.+)$/i))e.rir=m[1];
+  else if(m=t.match(/^repos\s*:?\s*(.+)$/i))e.rest=m[1];
+  else notes.push(t)}
+ e.note=notes.join('. ');return n&&e.s?e:null}
+function parse(text){
+ const p={id:uid(),name:'',weeks:0,note:'',deload:[],phases:[],at:Date.now()},err=[];let ph=null,se=null;
+ text.split('\n').forEach((raw,i)=>{
+  const l=raw.replace(/\*\*|`/g,'').replace(/^\s*(?:[-•#>]+\s+|\|)/,'').replace(/\|\s*$/,'').trim();if(!l||/^[-=|: ]+$/.test(l))return;
+  const m=l.match(/^(programme|dur[ée]e|d[ée]charge|note|phase|s[ée]ance)\s*:\s*(.*)$/i);
+  if(m){const k=norm(m[1]),v=m[2].trim();
+   if(k==='programme')p.name=v;
+   else if(k==='duree'){const n=parseInt(v)||0;p.weeks=/mois/i.test(v)?Math.round(n*52/12):n}
+   else if(k==='decharge')p.deload=(v.match(/\d+/g)||[]).map(Number);
+   else if(k==='note')p.note=v;
+   else if(k==='phase'){const r=v.match(/semaines?\s*(\d+)(?:\s*(?:-|–|à)\s*(\d+))?/i);if(!r){err.push(`Ligne ${i+1} : indique les semaines de la phase, par exemple « semaines 1-4 ».`);return}ph={name:v.split('|')[0].trim(),from:+r[1],to:+(r[2]||r[1]),sessions:[]};p.phases.push(ph);se=null}
+   else{if(!ph){ph={name:'',from:1,to:0,sessions:[]};p.phases.push(ph)}se={id:uid(),name:v||'Séance',ex:[]};ph.sessions.push(se)}
+   return}
+  if(!se){err.push(`Ligne ${i+1} non comprise : « ${l.slice(0,50)} »`);return}
+  const e=parseEx(l);if(e)se.ex.push(e);else err.push(`Ligne ${i+1} : il faut un nom puis séries x reps. « ${l.slice(0,50)} »`)});
+ if(!p.name)err.unshift('Il manque la ligne PROGRAMME.');
+ if(!p.weeks)p.weeks=Math.max(0,...p.phases.map(f=>f.to));
+ if(!p.weeks||p.weeks>52)err.unshift('Il manque la ligne DURÉE, par exemple « DURÉE: 8 semaines ».');
+ p.phases.forEach(f=>{if(!f.to)f.to=p.weeks;if(!f.sessions.length)err.push(`La phase ${f.name} n'a aucune séance.`);f.sessions.forEach(s=>{if(!s.ex.length)err.push(`La séance ${s.name} n'a aucun exercice.`)})});
+ if(!p.phases.length)err.push('Aucune séance trouvée.');
+ else for(let w=1;w<=p.weeks&&p.weeks<=52;w++)if(!p.phases.some(f=>w>=f.from&&w<=f.to)){err.push(`La semaine ${w} n'est dans aucune phase.`);break}
+ return{p,err}}
+const rng=e=>(e.lo===e.hi?e.lo:e.lo+'-'+e.hi)+(e.u?' '+e.u:'');
+function toText(){const p=db.prog,o=['PROGRAMME: '+p.name,`DURÉE: ${p.weeks} semaines`];if(p.deload.length)o.push('DÉCHARGE: '+p.deload.join(', '));if(p.note)o.push('NOTE: '+p.note);
+ p.phases.forEach(f=>{o.push('');if(p.phases.length>1||f.name)o.push(`PHASE: ${f.name||'Phase'} | semaines ${f.from}-${f.to}`);f.sessions.forEach(s=>{o.push('SÉANCE: '+s.name);s.ex.forEach(e=>{const k=advise(e,false).kg;o.push([e.n,e.s+'x'+rng(e),e.pdc?'PDC'+(k?'+'+fmt(k)+' kg':''):k!=null?fmt(k)+' kg':'','+'+fmt(e.inc)+' kg',e.rir&&'RIR '+e.rir,e.rest&&'repos '+e.rest,e.note].filter(Boolean).join(' | '))});o.push('')})});
+ return o.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+function report(){const p=db.prog,L=db.logs.filter(l=>l.pid===p.id);let o=`BILAN APEX\nSemaine ${Math.min(db.week,p.weeks)} sur ${p.weeks}, ${pl(L.length,'séance')} faites.\n\nMes deux dernières performances par exercice :\n`;
+ const seen=new Set();[...L].reverse().forEach(l=>l.ex.forEach(e=>{const k=norm(e.n);if(seen.has(k))return;seen.add(k);o+=`- ${e.n} : `+L.filter(x=>x.ex.some(y=>norm(y.n)===k)).slice(-2).reverse().map(x=>short(x.t)+' '+setsTxt(x.ex.find(y=>norm(y.n)===k))).join(' ; ')+'\n'}));
+ const notes=L.filter(l=>l.note);if(notes.length)o+='\nMes sensations :\n'+notes.map(l=>`- ${short(l.t)}, ${l.name} : ${l.note}`).join('\n')+'\n';
+ return o+'\nMon programme actuel, avec mes charges à jour :\n\n'+toText()}
+
+/* ---------- conseil de charge : double progression ---------- */
+const step=e=>e.u?5:1,floorTo=(v,i)=>Math.max(0,Math.floor(v/i+1e-6)*i);
+function hist(e){const H=[];for(let i=db.logs.length-1;i>=0;i--){const l=db.logs[i];if(l.dl)continue;for(const x of l.ex)if(x.sets.length&&(x.x===e.id||norm(x.n)===norm(e.n)))H.push({...x,t:l.t})}const own=H.filter(x=>x.x===e.id);return own.length?own:H}
+const base=x=>{const c={};x.sets.forEach(s=>c[s.kg??0]=(c[s.kg??0]||0)+1);return+Object.keys(c).sort((a,b)=>c[b]-c[a]||a-b)[0]};
+function advise(e,dl){
+ const H=hist(e),h=H[0],fill=v=>Array(e.s).fill(v);let a;
+ if(e.kg!=null&&!H.some(x=>x.x===e.id&&x.t>e.at))a={kg:e.kg,r:fill(e.lo),t:h?'Charge prévue par ton programme.':'Première fois : charge prévue par ton programme.'};
+ else if(!h)a={kg:null,r:fill(e.lo),t:'Première fois : choisis une charge qui te laisse 2 reps en réserve.'};
+ else{const kg=base(h),R=h.sets.map(s=>s.r),st=step(e),same=h.lo===e.lo&&h.hi===e.hi&&h.u===e.u,at=i=>R[i]??R[R.length-1];
+  const last='Dernière fois : '+setsTxt(h)+'. ',u=e.u?' '+e.u:' reps';
+  if(!same){if(kg&&!e.pdc&&!e.u&&!h.u){const m=Math.max(...h.sets.map(s=>s.kg*(1+s.r/30))),k=floorTo(m/(1+(e.hi+(num(e.rir)??1))/30),e.inc);a={kg:k,r:fill(e.lo),t:last+'Objectif de reps changé : charge recalculée.'}}else a={kg,r:fill(e.lo),t:last+'Nouvel objectif de reps.'}}
+  else if(h.sets.length>=h.s&&h.sets.every(s=>s.r>=e.hi&&(s.kg??0)>=kg)){
+   if(kg)a={kg:kg+e.inc,r:fill(e.lo),up:1,t:last+`Objectif atteint, tu montes de ${fmt(e.inc)} kg.`};
+   else a={kg,r:fill(e.hi+st),up:1,t:last+(e.pdc?'Objectif atteint : ajoute '+(e.u?'5 '+e.u:'une rep')+' ou du lest.':'Objectif atteint.')}}
+  else if(R.every(r=>r>=e.lo)){const r=fill(0).map((_,i)=>Math.min(e.hi,at(i))),i=r.findIndex(v=>v<e.hi);if(i>=0)r[i]=Math.min(e.hi,r[i]+st);a={kg,r,t:last+'Même charge, vise '+(e.u?'5 '+e.u:'une rep')+' de plus.'}}
+  else{const g=H[1],twice=g&&base(g)===kg&&g.lo===e.lo&&g.sets.some(s=>s.r<e.lo);
+   a=twice&&kg?{kg:Math.min(kg-e.inc,floorTo(kg*.95,e.inc)),r:fill(e.lo),t:last+'Deux fois sous l’objectif : on allège pour repartir.'}:{kg,r:fill(0).map((_,i)=>Math.max(e.lo,Math.min(e.hi,at(i)))),t:last+`Même charge, vise ${e.lo}${u} partout.`}
+   a.kg=Math.max(0,a.kg)}
+  const off=(Date.now()-h.t)/864e5;if(off>=21&&a.kg){a={kg:e.pdc?floorTo(kg*.9,e.inc):floorTo(Math.min(kg,a.kg)*.9,e.inc),r:fill(e.lo),t:last+`Reprise après ${Math.floor(off/7)} semaines : charge allégée de 10 %.`}}}
+ if(dl){const s=Math.ceil(e.s/2);a={kg:a.kg?floorTo(a.kg*.9,e.inc):a.kg,r:Array(s).fill(e.lo),t:'Semaine légère : moins de séries, 10 % de moins. Garde de la marge.'}}
+ a.h=h;return a}
+const kgTxt=(kg,pdc)=>pdc?(kg?'+'+fmt(kg)+' kg':'poids du corps'):kg==null?'à choisir':fmt(kg)+' kg';
+function setsTxt(x){const g=[];x.sets.forEach(s=>{const l=g[g.length-1];l&&l.k===s.kg?l.r.push(s.r):g.push({k:s.kg,r:[s.r]})});return g.map(q=>(x.pdc&&!q.k?'':kgTxt(q.k,x.pdc)+' × ')+q.r.join(', ')+(x.u?' '+x.u:'')).join(' puis ')}
+
+/* ---------- position dans le programme ---------- */
+const phase=(w=db.week)=>db.prog.phases.find(f=>w>=f.from&&w<=f.to)||db.prog.phases[db.prog.phases.length-1];
+const over=()=>db.week>db.prog.weeks,isDl=()=>db.prog.deload.includes(db.week);
+const next=()=>{const S=phase().sessions;return S.find(s=>s.id===ui.pick)||S.find(s=>!db.done.includes(s.id))||S[0]};
+const find=id=>{for(const f of db.prog?.phases||[])for(const s of f.sessions)if(s.id===id)return s};
+function mark(id){if(!db.done.includes(id))db.done.push(id);if(phase().sessions.every(s=>db.done.includes(s.id))){db.week++;db.done=[]}ui.pick=null}
+
+/* ---------- illustrations ---------- */
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pic=n=>{const i=db.img[norm(n)]||EXOS.match(norm(n));return EXOS.ids.includes(i)?i:null};
+const thumb=n=>{const i=pic(n);return i?EXOS.svg(i,1,1,'th'):'<span class="th"></span>'};
+const figure=(n,edit)=>{const i=pic(n);if(!i)return edit?'':`<button class="lk" data-a="page" data-v="pict">Choisir une image</button>`;return`<div class="fig">${still?EXOS.svg(i,1,0)+EXOS.svg(i,1,1):EXOS.svg(i,1.7,0,'live').replace('<svg',`<svg data-i="${i}"`)}</div><p class="m">En orange : ${EXOS.muscles(i)}</p>`};
+let lastT=0;const ease=x=>x*x*(3-2*x);
+if(!still)requestAnimationFrame(function loop(t){requestAnimationFrame(loop);if(t-lastT<30)return;lastT=t;const v=document.querySelector('svg.live');if(!v)return;const c=t%3800/3800,k=c<.12?0:c<.45?ease((c-.12)/.33):c<.6?1:c<.95?1-ease((c-.6)/.35):0;if(v.k!==k){v.k=k;v.innerHTML=EXOS.frame(v.dataset.i,k)}});
+
+/* ---------- écrans ---------- */
+const back=(t='')=>`<div class="bar"><button data-a="back" aria-label="Retour">‹ Retour</button><span class="m">${esc(t)}</span></div>`;
+function arc(){const W=db.prog.weeks,n=phase().sessions.length,f=Math.min(1,(db.week-1+db.done.length/n)/W),pt=t=>[8+326*t,132-120*(1-(1-t)**2)],P=(a,b)=>{let d='';for(let i=0;i<=60;i++){const q=pt(a+(b-a)*i/60);d+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return d},c=pt(f);
+ let k='';for(let i=1;i<=W;i++){const q=pt(i/W);k+=`<circle cx="${q[0]}" cy="${q[1]}" r="${i===W?4:2}" fill="${i/W<=f?'var(--ink)':'var(--bg)'}" stroke="${i/W<=f?'var(--ink)':'var(--mut)'}"/>`}
+ return`<svg class="arc" viewBox="0 0 342 142" role="img" aria-label="${Math.round(f*100)} % du programme"><path d="${P(0,1)}" fill="none" stroke="var(--line)" stroke-width="1.5"/>${f?`<path d="${P(0,f)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`:''}${k}<circle cx="${c[0]}" cy="${c[1]}" r="7" fill="var(--up)" stroke="var(--bg)" stroke-width="3"/></svg>`}
+const V={
+home(){
+ if(db.draft&&find(db.draft.sid))return V.session();
+ if(!db.prog)return`<h1>APEX</h1><p class="m" style="margin:14px 0 0">Colle ton programme. L’app te donne la charge du jour, tu touches un rond par série faite.</p><button class="go" data-a="page" data-v="import">Coller mon programme</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="demo">Essayer avec un exemple</button></p>`;
+ const p=db.prog;
+ if(over())return`<p class="m">${esc(p.name)}</p>${arc()}<h1>Programme terminé</h1><p class="m" style="margin-top:12px">${pl(db.logs.filter(l=>l.pid===p.id).length,'séance')} faites. Copie ton bilan dans ta conversation pour construire la suite.</p><button class="go" data-a="report">Copier mon bilan</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="page" data-v="import">Coller le programme suivant</button></p>`;
+ const s=next(),f=phase();
+ return`<p class="m">${esc(f.name||p.name)}, semaine ${db.week} sur ${p.weeks}${isDl()?' (légère)':''}</p>${arc()}<h1>${esc(s.name)}</h1><button class="lk" data-a="page" data-v="choose">Changer de séance</button><div style="margin-top:10px">${s.ex.map(e=>{const a=advise(e,isDl());return`<div class="row i"><span class="ln">${thumb(e.n)}<span>${esc(e.n)}<br><span class="m">${a.r.length} × ${rng(e)}</span></span></span><b class="${a.up?'up':''}" style="font-weight:600">${kgTxt(a.kg,e.pdc)}</b></div>`}).join('')}</div><button class="go" data-a="start" data-v="${s.id}">Commencer</button>`},
+choose(){return back('Semaine '+db.week)+`<h1>Choisir la séance</h1><div style="margin-top:16px">${phase().sessions.map(s=>`<button class="row" data-a="pick" data-v="${s.id}"><span>${esc(s.name)}</span><span class="m">${db.done.includes(s.id)?'faite':''}</span></button>`).join('')}</div><p style="margin-top:14px"><button class="lk" data-a="skip">Passer « ${esc(next().name)} » cette semaine</button></p>`},
+session(){
+ const d=db.draft,s=find(d.sid);let all=true,any=false;
+ const L=s.ex.map(e=>{
+  const a=advise(e,d.dl),S=d.sets[e.id]||[],n=a.r.length,c=a.r.filter((_,i)=>S[i]).length,kg=d.kg[e.id]!==undefined?d.kg[e.id]:a.kg;if(c<n)all=false;if(c)any=true;
+  if(d.open!==e.id)return`<div class="ex"><button class="row i" data-a="open" data-v="${e.id}" aria-expanded="false"><span class="ln" style="${c>=n?'opacity:.6':''}">${thumb(e.n)}<span>${esc(e.n)}</span></span><span class="m">${c>=n?'✓':c?c+' / '+n:kgTxt(kg,e.pdc)}</span></button></div>`;
+  const i=d.sel,q=S[i];
+  return`<section class="ex open"><h2>${esc(e.n)}</h2><p class="m">${[n+' × '+rng(e),e.rir&&e.rir+' en réserve',e.rest&&'repos '+e.rest].filter(Boolean).map(esc).join(', ')}</p>${figure(e.n)}
+<div class="kg"><button data-a="kg" data-v="-1" aria-label="Moins">−</button><div>${e.pdc?'<span class="m">+</span>':''}<input id="kg" type="text" inputmode="decimal" autocomplete="off" aria-label="Charge en kg" placeholder="0" value="${kg==null?'':fmt(kg).replace(/\s/g,'')}"><span class="m">kg</span></div><button data-a="kg" data-v="1" aria-label="Plus">+</button></div>
+<p class="m ${a.up?'up':''}" style="text-align:center">${esc(a.t)}</p>
+<div class="sets">${a.r.map((r,j)=>{const x=S[j],o=a.h?.sets[j],b=x&&o&&!d.dl&&((x.kg??0)>(o.kg??0)&&x.r>=e.lo||(x.kg??0)===(o.kg??0)&&x.r>o.r);return`<button data-a="set" data-v="${j}" class="${x?'d':''} ${b?'b':''} ${x&&j===i?'o':''}" aria-label="Série ${j+1}, ${x?x.r+' faites':r+' prévues'}">${x?x.r:r}</button>`}).join('')}</div>
+${q?`<div class="adj"><button class="s" data-a="rep" data-v="-1" aria-label="Moins">−</button><div>Série ${i+1} : <b>${q.r}${e.u?' '+e.u:' reps'}</b><br><button class="lk" data-a="undo">Annuler</button></div><button class="s" data-a="rep" data-v="1" aria-label="Plus">+</button></div>`:`<p class="m" style="text-align:center;padding:6px 0 12px">Touche un rond quand la série est faite.</p>`}
+${e.note?`<p class="m">${esc(e.note)}</p>`:''}<button class="lk" data-a="edit" data-v="${e.id}">Modifier l’exercice</button></section>`}).join('');
+ return`<p class="m">Semaine ${d.week}${d.dl?' (légère)':''}</p><h1 style="margin:4px 0 14px">${esc(s.name)}</h1>${L}${any?`<button class="go" data-a="finish" style="${all?'':'background:var(--soft);color:var(--ink)'}">Terminer la séance</button>`:`<p style="text-align:center;margin-top:20px"><button class="lk" data-a="quit">Quitter sans enregistrer</button></p>`}`},
+done(){const l=db.logs.find(x=>x.id===ui.id);if(!l){ui.page=null;return V.home()}const n=l.ex.reduce((a,e)=>a+e.sets.length,0),b=l.ex.filter(e=>{const o=db.logs.filter(x=>x!==l&&x.t<l.t&&!x.dl).flatMap(x=>x.ex).filter(x=>norm(x.n)===norm(e.n));return!l.dl&&o.length&&score(e)>Math.max(...o.map(score))});
+ return`<h1>Séance terminée</h1><p class="m" style="margin-top:8px">${esc(l.name)}</p><div class="big"><span class="m"><b style="color:var(--ink)">${n}</b>séries</span><span class="m"><b style="color:var(--ink)">${fmt(Math.round(ton(l)))}</b>kg soulevés</span></div>${b.length?`<h2 class="up">Record battu</h2>${b.map(e=>`<div class="row"><span>${esc(e.n)}</span><span class="up">${esc(setsTxt({...e,sets:[top(e)]}))}</span></div>`).join('')}`:''}<label>Tes sensations (facultatif)<textarea id="note" rows="3" style="margin-top:8px">${esc(l.note)}</textarea></label><button class="go" data-a="home">OK</button>`},
+follow(){
+ const seg=`<h1>Suivi</h1><div class="seg"><button data-a="seg" data-v="ex" aria-pressed="${ui.seg==='ex'}">Progression</button><button data-a="seg" data-v="se" aria-pressed="${ui.seg==='se'}">Historique</button></div>`;
+ if(!db.logs.length)return seg+'<p class="m" style="margin-top:16px">Rien pour l’instant. Ta première séance terminée apparaîtra ici.</p>';
+ if(ui.seg==='se'){let m='';return seg+[...db.logs].reverse().map(l=>{const k=new Date(l.t).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),h=k!==m?`<h2 style="margin:26px 0 4px">${k[0].toUpperCase()+k.slice(1)}</h2>`:'';m=k;return h+`<button class="row" data-a="log" data-v="${l.id}"><span>${esc(l.name)}</span><span class="m">${short(l.t)}</span></button>`}).join('')}
+ const M=new Map();db.logs.forEach(l=>l.ex.forEach(e=>{if(!l.dl)M.set(norm(e.n),e.n)}));
+ return seg+[...M].reverse().map(([k,n])=>{const c=curve(k),v=c.p.map(x=>x.v),g=v[v.length-1]-v[0];return`<button class="row" data-a="exo" data-v="${esc(k)}"><span>${esc(n)}</span><span style="display:flex;gap:14px;align-items:center">${spark(v)}<span class="${g>0?'up':'m'}" style="width:76px">${g>0?'+':''}${v.length>1?fmt(Math.round(g*10)/10)+' '+c.u:'–'}</span></span></button>`}).join('')},
+exo(){const c=curve(ui.id),p=c.p;if(!p.length){ui.page=null;return V.follow()}const n=p[p.length-1].e.n,v=p.map(x=>x.v),mx=Math.max(...v);
+ return back()+`<h1>${esc(n)}</h1><div class="big"><span class="m"><b style="color:var(--ink)">${fmt(Math.round(mx*10)/10)} ${c.u}</b>${c.l}</span></div>${p.length>1?chart(p,c.u):'<p class="m">La courbe apparaîtra après la prochaine séance.</p>'}<div style="margin-top:20px">${[...p].reverse().map(x=>`<div class="row"><span>${esc(setsTxt(x.e))}</span><span class="m">${short(x.t)}</span></div>`).join('')}</div>`},
+log(){const l=db.logs.find(x=>x.id===ui.id);if(!l){ui.page=null;return V.follow()}return back()+`<h1>${esc(l.name)}</h1><p class="m" style="margin-top:8px">${day(l.t)}, ${fmt(Math.round(ton(l)))} kg soulevés${l.dl?', semaine légère':''}</p><div style="margin-top:14px">${l.ex.map(e=>`<div style="padding:13px 0;border-bottom:1px solid var(--line)">${esc(e.n)}<br><span class="m">${esc(setsTxt(e))}</span></div>`).join('')}</div><label>Sensations<textarea id="note" rows="3" style="margin-top:8px">${esc(l.note)}</textarea></label><p style="margin-top:20px"><button class="lk bad" data-a="dellog">${ui.sure?'Confirmer la suppression':'Supprimer cette séance'}</button></p>`},
+prog(){
+ const foot=`<div style="margin-top:36px"><button class="row" data-a="page" data-v="import"><span>Coller un programme</span><span class="m">›</span></button>${db.prog?`<button class="row" data-a="report"><span>Copier mon bilan<br><span class="m">Programme, charges et sensations, pour ta conversation</span></span><span class="m">›</span></button>`:''}<button class="row" data-a="page" data-v="backup"><span>Sauvegarde</span><span class="m">${gh()?(gh().err?'à vérifier':'automatique'):'›'}</span></button></div>${db.past.length?`<h2 style="margin:32px 0 4px">Programmes passés</h2>${[...db.past].reverse().map(x=>`<div class="row"><span>${esc(x.name)}</span><span class="m">${short(x.from)} – ${short(x.to)}</span></div>`).join('')}`:''}`;
+ if(!db.prog)return`<h1>Programme</h1><p class="m" style="margin-top:14px">Aucun programme en cours.</p>`+foot;
+ const p=db.prog;
+ return`<h1>${esc(p.name)}</h1><p class="m" style="margin-top:8px">${over()?'Terminé':`Semaine ${db.week} sur ${p.weeks}`}${p.deload.length?`, semaines légères : ${p.deload.join(', ')}`:''}</p>${p.note?`<p style="margin-top:14px">${esc(p.note)}</p>`:''}${p.phases.map(f=>`<h2 style="margin:28px 0 4px">${esc(f.name||'Séances')}${p.phases.length>1?` <span class="m" style="font-weight:400">semaines ${f.from} à ${f.to}</span>`:''}</h2>${f.sessions.map(s=>`<button class="row" data-a="sess" data-v="${s.id}"><span>${esc(s.name)}</span><span class="m">${pl(s.ex.length,'exercice')}</span></button>`).join('')}`).join('')}`+foot},
+sess(){const s=find(ui.id);if(!s){ui.page=null;return V.prog()}return back()+`<h1>${esc(s.name)}</h1><p class="m" style="margin:8px 0 12px">Touche un exercice pour le modifier.</p>${s.ex.map(e=>`<button class="row i" data-a="edit" data-v="${e.id}"><span class="ln">${thumb(e.n)}<span>${esc(e.n)}<br><span class="m">${e.s} × ${rng(e)}</span></span></span><span class="m">${kgTxt(advise(e,false).kg,e.pdc)}</span></button>`).join('')}<button class="row" data-a="add" data-v="${s.id}">Ajouter un exercice</button>`},
+edit(){const s=sessOf(ui.ex),e=s?.ex.find(x=>x.id===ui.ex);if(!e){ui.page=null;return V[ui.tab]()}const i=s.ex.indexOf(e),k=advise(e,false).kg;
+ return back(s.name)+`<label style="margin-top:0">Exercice<input id="f-n" type="text" autocomplete="off" value="${esc(e.n)}"></label><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:24px"><label>Séries<input id="f-s" type="text" inputmode="numeric" value="${e.s}"></label><label>Reps<input id="f-r" type="text" value="${rng(e)}"></label><label>${e.pdc?'Lest':'Prochaine charge'} (kg)<input id="f-k" type="text" inputmode="decimal" value="${k==null?'':fmt(k).replace(/\s/g,'')}"></label><label>Palier (kg)<input id="f-i" type="text" inputmode="decimal" value="${fmt(e.inc)}"></label></div><label>Consigne<input id="f-o" type="text" value="${esc(e.note)}"></label><button class="go" data-a="saveex">Enregistrer</button><div style="display:flex;gap:24px;margin-top:18px;flex-wrap:wrap"><button class="lk" data-a="page" data-v="pict">${pic(e.n)?'Changer':'Choisir'} l’image</button>${i?'<button class="lk" data-a="move" data-v="-1">Monter</button>':''}${i<s.ex.length-1?'<button class="lk" data-a="move" data-v="1">Descendre</button>':''}${s.ex.length>1?`<button class="lk bad" data-a="delex">${ui.sure?'Confirmer':'Supprimer'}</button>`:''}</div>`},
+pict(){const n=exName(),c=pic(n);return back()+`<h1>Choisir l’image</h1><p class="m" style="margin-top:8px">${esc(n)}</p><div class="pick">${EXOS.ids.map(i=>`<button data-a="img" data-v="${i}" aria-pressed="${i===c}">${EXOS.svg(i,1,1)}${EXOS.name(i)}</button>`).join('')}</div>`},
+import(){return back()+`<h1>Coller un programme</h1><p class="m" style="margin:10px 0 16px">Dans ta conversation, donne d’abord la consigne ci-dessous. Colle ensuite ici le texte obtenu.</p><button class="lk" data-a="brief">Copier la consigne pour Claude</button><textarea id="imp" rows="9" aria-label="Texte du programme" autocapitalize="off" autocomplete="off" spellcheck="false" style="margin-top:14px;font-size:16px" placeholder="PROGRAMME: …">${esc(ui.imp)}</textarea><div id="chk"></div>`},
+backup(){const g=gh();return back()+`<h1>Sauvegarde</h1>${!HOSTED?'<p class="m" style="margin-top:14px">Disponible dans la version installée depuis GitHub. Ici, tes données restent seulement dans ce navigateur.</p>':`
+<p class="m" style="margin-top:12px">Tes séances sont enregistrées sur ce téléphone. Une copie te protège si tu le changes ou effaces l’app.</p>${g?`<div class="row" style="margin-top:14px"><span>${esc(g.repo)}<br><span class="m ${g.err?'bad':''}">${g.err?esc(g.err):g.t?'Dernière copie : '+new Date(g.t).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'}):'Pas encore de copie'}</span></span></div><button class="go" data-a="ghnow">Sauvegarder maintenant</button><p style="margin-top:16px;display:flex;gap:24px;flex-wrap:wrap"><button class="lk" data-a="ghget">${ui.sure?'Confirmer : remplacer les données d’ici':'Restaurer la copie'}</button><button class="lk" data-a="ghoff">Désactiver</button></p>`:`<h2 style="margin-top:30px">Automatique, sur GitHub</h2><p class="m" style="margin-top:6px">Après chaque séance, vers un dépôt privé. <a style="color:inherit" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crée une clé</a> limitée à ce dépôt, avec « Contents : Read and write ».</p><label>Dépôt privé<input id="g-r" type="text" autocapitalize="off" autocorrect="off" value="HugoTHT/heritage-sauvegardes"></label><label>Clé GitHub<input id="g-t" type="password" autocomplete="off" style="display:block;width:100%;min-height:50px;border-bottom:1px solid var(--line)"></label><button class="go" data-a="ghon">Activer</button>`}
+<h2 style="margin-top:36px">Fichier</h2><button class="row" data-a="exp"><span>Enregistrer un fichier</span><span class="m">›</span></button><label class="row" style="margin:0;color:var(--ink);font-size:17px"><span>Restaurer un fichier</span><input id="file" type="file" accept=".json,application/json" style="width:130px;font-size:13px"></label>`}`}};
+function check(){const c=$('chk');if(!c)return;if(!ui.imp.trim()){c.innerHTML='';return}const{p,err}=parse(ui.imp),same=db.prog&&norm(db.prog.name)===norm(p.name);
+ c.innerHTML=err.length?`<h2 style="margin:22px 0 6px">À corriger</h2>${err.slice(0,6).map(e=>`<p class="m bad">${esc(e)}</p>`).join('')}`:`<h2 style="margin:22px 0 4px">${esc(p.name)}</h2><p class="m">${p.weeks} semaines${p.phases.length>1?', '+p.phases.length+' phases':''}, ${pl(p.phases[0].sessions.length,'séance')} par semaine</p>${p.phases[0].sessions.map(s=>`<p class="m">${esc(s.name)} : ${pl(s.ex.length,'exercice')}</p>`).join('')}${same&&!over()?`<button class="go" data-a="update">Mettre à jour, garder ma semaine</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="begin">Reprendre à la semaine 1</button></p>`:`<button class="go" data-a="begin">Commencer ce programme</button>${db.prog&&!db.demo?'<p class="m" style="margin-top:12px;text-align:center">Il remplace le programme en cours. Ton historique est conservé.</p>':''}`}`}
+
+/* ---------- calculs de suivi ---------- */
+const top=e=>e.sets.reduce((a,s)=>val(e,s)>val(e,a)?s:a),val=(e,s)=>e.u?(s.kg??0)*1e3+s.r:e.pdc||!s.kg?(s.kg??0)*1e3+s.r:s.kg*(1+s.r/30),score=e=>val(e,top(e));
+const ton=l=>l.ex.reduce((a,e)=>a+(e.u?0:e.sets.reduce((b,s)=>b+(s.kg??0)*s.r,0)),0);
+function curve(k){const X=db.logs.filter(l=>!l.dl).flatMap(l=>l.ex.filter(e=>norm(e.n)===k&&e.sets.length).map(e=>({t:l.t,e}))),last=X[X.length-1]?.e;if(!last)return{p:[]};
+ const w=X.some(x=>x.e.sets.some(s=>s.kg)),mode=last.u||last.pdc?(w?'kg':'r'):w?'rm':'r';
+ return{u:mode==='r'?(last.u||'reps'):'kg',l:mode==='rm'?'meilleur maximum estimé sur 1 rep':mode==='kg'?'meilleure charge':'meilleure série',p:X.map(x=>({...x,v:Math.max(...x.e.sets.map(s=>mode==='rm'?(s.kg??0)*(1+s.r/30):mode==='kg'?s.kg??0:s.r))}))}}
+const xy=(v,w,h,q)=>{const a=Math.min(...v),b=Math.max(...v);return v.map((y,i)=>[q+(w-2*q)*(v.length>1?i/(v.length-1):.5),b===a?h/2:h-q-(h-2*q)*(y-a)/(b-a)])};
+const spark=v=>v.length<2?'':`<svg width="60" height="24" aria-hidden="true"><polyline fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-linejoin="round" points="${xy(v,60,24,3).map(p=>p.map(n=>n.toFixed(1)).join()).join(' ')}"/></svg>`;
+function chart(p,u){const v=p.map(x=>x.v),q=xy(v,342,150,10),e=q[q.length-1];return`<svg viewBox="0 0 342 176" style="width:100%" role="img" aria-label="De ${fmt(v[0])} à ${fmt(v[v.length-1])} ${u}"><polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${q.map(p=>p.map(n=>n.toFixed(1)).join()).join(' ')}"/><circle cx="${e[0]}" cy="${e[1]}" r="6" fill="var(--up)"/><g fill="var(--mut)" font-size="13"><text x="4" y="172">${short(p[0].t)}, ${fmt(Math.round(v[0]*10)/10)} ${u}</text><text x="338" y="172" text-anchor="end">${short(p[p.length-1].t)}, ${fmt(Math.round(v[v.length-1]*10)/10)} ${u}</text></g></svg>`}
+
+/* ---------- sauvegarde ---------- */
+const gh=()=>{try{return JSON.parse(localStorage.getItem(GH))}catch(e){return null}},ghSet=o=>{try{o?localStorage.setItem(GH,JSON.stringify(o)):localStorage.removeItem(GH)}catch(e){}};
+const api=(g,p,o={})=>fetch('https://api.github.com/repos/'+g.repo+p,{...o,cache:'no-store',headers:{Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json'}});
+const FILE='/contents/apex-sauvegarde.json',b64=s=>{let o='';new TextEncoder().encode(s).forEach(b=>o+=String.fromCharCode(b));return btoa(o)},ub64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+let chain=Promise.resolve();
+const backup=()=>chain=chain.then(async()=>{const g=gh();if(!g||!HOSTED||db.demo)return;let err='';try{const r=await api(g,FILE),sha=r.ok?(await r.json()).sha:undefined;if(!r.ok&&r.status!==404)throw r.status;const w=await api(g,FILE,{method:'PUT',body:JSON.stringify({message:'Sauvegarde APEX',content:b64(JSON.stringify(db)),...(sha&&{sha})})});if(!w.ok)throw w.status}catch(e){err=e===401||e===403?'Clé GitHub refusée ou expirée.':'Copie non envoyée, nouvel essai à la prochaine séance.'}if(gh())ghSet({...g,err,t:err?g.t:Date.now()});if(ui.page==='backup')draw()});
+const valid=o=>o&&o.v===1&&Array.isArray(o.logs)&&(o.prog===null||Array.isArray(o.prog?.phases));
+
+/* ---------- actions ---------- */
+const exName=()=>{const id=ui.tab==='home'&&db.draft?db.draft.open:ui.ex;return sessOf(id)?.ex.find(e=>e.id===id)?.n||''};
+const sessOf=id=>{for(const f of db.prog?.phases||[])for(const s of f.sessions)if(s.ex.some(e=>e.id===id))return s};
+const cur=()=>find(db.draft.sid).ex.find(e=>e.id===db.draft.open);
+const go=(page,o={})=>{Object.assign(ui,{page,sure:false},o);draw();scrollTo(0,0)};
+async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();toast(k?m:'Copie refusée par le navigateur.')}}
+function install(p){if(db.demo){db={...blank(),img:db.img}}else if(db.prog)db.past.push({name:db.prog.name,from:db.prog.at,to:Date.now()});db.prog=p;db.week=1;db.done=[];db.draft=null;ui.imp='';ui.pick=null}
+const setKg=v=>{const d=db.draft,e=cur(),S=d.sets[e.id],n=advise(e,d.dl).r.length;d.kg[e.id]=v;if(S&&Array.from({length:n},(_,i)=>S[i]).every(Boolean))S.forEach(s=>s.kg=v)};
+const A={
+ tab(v){ui.tab=v;go(null)},home(){ui.tab='home';go(null)},page(v){if(v==='pict')ui.pf=ui.page;go(v)},img(v){const n=exName();if(n)db.img[norm(n)]=v;save(true);A.back()},seg(v){ui.seg=v;draw()},
+ back(){if(ui.page==='pict')go(ui.pf);else if(ui.page==='edit'&&ui.from)go(ui.from);else go(null)},
+ demo(){const{p}=parse(DEMO),D=864e5;p.at=Date.now()-20*D;db=blank();db.demo=true;db.prog=p;p.phases[0].sessions.forEach(s=>s.ex.forEach(e=>e.at=p.at));
+  for(let w=0;w<2;w++)p.phases[0].sessions.forEach((s,j)=>db.logs.push({id:uid(),t:Date.now()-(15-w*7-j*2)*D,pid:p.id,week:w+1,name:s.name,note:'',dl:false,ex:s.ex.map((e,q)=>({x:e.id,n:e.n,s:e.s,lo:e.lo,hi:e.hi,u:e.u,pdc:e.pdc,sets:Array.from({length:e.s},(_,i)=>({kg:e.kg,r:q===0&&w?e.hi:Math.min(e.hi,e.lo+1+w-(i>2?1:0))}))}))}));
+  db.week=3;save();draw();toast('Données d’exemple, effacées dès que tu colles ton programme.')},
+ pick(v){ui.pick=v;go(null)},skip(){mark(next().id);save();go(null)},
+ start(v){const s=find(v);db.draft={sid:v,week:db.week,dl:isDl(),kg:{},sets:{},open:s.ex[0].id,sel:-1};save();go(null)},
+ quit(){db.draft=null;save();go(null)},
+ open(v){db.draft.open=v;db.draft.sel=-1;save();draw();document.querySelector('.open')?.scrollIntoView({block:'nearest'})},
+ kg(v){const d=db.draft,e=cur(),k=num($('kg').value)??0;setKg(Math.max(0,Math.round((k+v*e.inc)*100)/100));save();draw()},
+ set(v){const d=db.draft,e=cur(),a=advise(e,d.dl),S=d.sets[e.id]||=[];if(S[v]){d.sel=+v;save();draw();return}
+  const kg=num($('kg').value);if(kg==null&&!e.pdc){$('kg').focus();toast('Indique d’abord la charge.');return}
+  d.kg[e.id]=kg??0;S[v]={kg:kg??0,r:a.r[v]};d.sel=+v;save();draw()},
+ rep(v){const d=db.draft,e=cur(),q=d.sets[e.id][d.sel];q.r=Math.max(1,q.r+v*step(e));save();draw()},
+ undo(){const d=db.draft;d.sets[d.open][d.sel]=null;d.sel=-1;save();draw()},
+ finish(){const d=db.draft,s=find(d.sid),l={id:uid(),t:Date.now(),pid:db.prog.id,week:d.week,name:s.name,note:'',dl:d.dl,ex:s.ex.map(e=>({x:e.id,n:e.n,s:e.s,lo:e.lo,hi:e.hi,u:e.u,pdc:e.pdc,sets:(d.sets[e.id]||[]).filter(Boolean)})).filter(e=>e.sets.length)};
+  db.logs.push(l);db.draft=null;mark(s.id);save(true);go('done',{id:l.id})},
+ log(v){go('log',{id:v})},exo(v){go('exo',{id:v})},sess(v){go('sess',{id:v})},
+ dellog(){if(!ui.sure){ui.sure=true;draw();return}db.logs=db.logs.filter(l=>l.id!==ui.id);save(true);go(null)},
+ edit(v){go('edit',{ex:v,from:ui.page})},
+ add(v){const e=parseEx('Nouvel exercice | 3x8-12');find(v).ex.push(e);save();go('edit',{ex:e.id,from:'sess'})},
+ saveex(){const e=sessOf(ui.ex).ex.find(x=>x.id===ui.ex),r=reps($('f-r').value),s=parseInt($('f-s').value),n=$('f-n').value.trim(),k=num($('f-k').value),i=num($('f-i').value);
+  if(!n||!r||!(s>0&&s<=12)){toast(!n?'Donne un nom à l’exercice.':!r?'Reps : écris par exemple 8-12.':'Séries : un nombre de 1 à 12.');return}
+  const old=advise(e,false).kg,ren=norm(n)!==norm(e.n);if(ren){e.id=uid();ui.ex=e.id}
+  Object.assign(e,{n,s,lo:r.lo,hi:r.hi,u:r.u,note:$('f-o').value.trim(),inc:i||e.inc});
+  if(ren&&k===old){e.kg=null;e.at=Date.now()}else if(k!==old){e.kg=k;e.at=Date.now()}
+  const d=db.draft;if(d&&find(d.sid)?.ex.includes(e)){if(k!==old&&k!=null)delete d.kg[e.id];d.open=e.id;d.sel=-1}
+  save(true);toast('Exercice enregistré.');A.back()},
+ move(v){const X=sessOf(ui.ex).ex,i=X.findIndex(e=>e.id===ui.ex);X.splice(i+ +v,0,X.splice(i,1)[0]);save();draw();toast(`Position ${i+ +v+1} sur ${X.length}`)},
+ delex(){if(!ui.sure){ui.sure=true;draw();return}const s=sessOf(ui.ex);s.ex=s.ex.filter(e=>e.id!==ui.ex);if(db.draft?.open===ui.ex){db.draft.open=s.ex[0].id;db.draft.sel=-1}save(true);A.back()},
+ brief(){copy(BRIEF,'Consigne copiée. Colle-la dans ta conversation.')},report(){copy(report(),'Bilan copié. Colle-le dans ta conversation.')},
+ begin(){install(parse(ui.imp).p);save(true);ui.tab='home';go(null)},
+ update(){const{p}=parse(ui.imp),o=db.prog,done=db.done.map(i=>norm(find(i)?.name||''));p.id=o.id;p.at=o.at;
+  p.phases.forEach((f,fi)=>f.sessions.forEach(s=>{const os=(o.phases[fi]||o.phases[0]).sessions.find(x=>norm(x.name)===norm(s.name));if(!os)return;s.id=os.id;s.ex.forEach(e=>{const x=os.ex.find(y=>norm(y.n)===norm(e.n));if(!x)return;const k=advise(x,false).kg;e.id=x.id;if(e.kg===null||e.kg===k){e.kg=x.kg;e.at=x.at}})}));
+  db.prog=p;if(db.draft&&!find(db.draft.sid))db.draft=null;else if(db.draft&&!cur()){db.draft.open=find(db.draft.sid).ex[0].id;db.draft.sel=-1}
+  if(!over()){db.done=phase().sessions.filter(s=>done.includes(norm(s.name))).map(s=>s.id);if(db.done.length===phase().sessions.length){db.week++;db.done=[]}}
+  ui.imp='';save(true);toast('Programme mis à jour.');ui.tab='prog';go(null)},
+ async ghon(){const g={repo:$('g-r').value.trim(),token:$('g-t').value.trim()};if(!/^[\w.-]+\/[\w.-]+$/.test(g.repo)||!g.token){toast('Il faut le dépôt et la clé.');return}
+  try{const r=await api(g,'');if(!r.ok){toast(r.status===401?'Clé refusée.':'Dépôt introuvable avec cette clé.');return}if(!(await r.json()).private){toast('Ce dépôt est public. Choisis un dépôt privé.');return}
+   const f=await api(g,FILE);ghSet({...g,t:null,err:''});if(f.ok&&!db.logs.length){draw();toast('Une copie existe déjà : touche Restaurer.')}else{draw();backup()}}catch(e){toast('Pas de connexion à GitHub.')}},
+ ghnow(){toast('Envoi…');backup()},ghoff(){ghSet(null);draw()},
+ async ghget(){if(!ui.sure){ui.sure=true;draw();return}ui.sure=false;try{const r=await api(gh(),FILE,{});if(!r.ok)throw 0;const j=await r.json(),o=JSON.parse(j.content?ub64(j.content):await(await fetch(j.download_url)).text());if(!valid(o))throw 0;db={...blank(),...o};save();ui.tab='home';go(null);toast('Données restaurées.')}catch(e){draw();toast('Restauration impossible. Rien n’a été modifié.')}},
+ exp(){const n='apex-sauvegarde.json',f=new File([JSON.stringify(db)],n,{type:'application/json'});if(navigator.canShare?.({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click()}
+};
+function draw(){const v=ui.page||ui.tab;$('app').innerHTML=V[v]();$('nav').innerHTML=[['home','Séance'],['follow','Suivi'],['prog','Programme']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${ui.tab===k?'aria-current="page"':''}>${n}</button>`).join('');if(v==='import')check()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)});
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='imp'){ui.imp=e.target.value;check()}else if(i==='note'){const l=db.logs.find(x=>x.id===ui.id);if(l){l.note=e.target.value;save()}}else if(i==='kg'){setKg(num(e.target.value));save()}});
+document.addEventListener('focusin',e=>{if(e.target.id==='kg')setTimeout(()=>e.target.select(),0)});
+document.addEventListener('change',async e=>{if(e.target.id==='note')backup();if(e.target.id==='file'){try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;db={...blank(),...o};save();ui.tab='home';go(null);toast('Données restaurées.')}catch(x){toast('Ce fichier n’est pas une sauvegarde APEX.')}}});
+const h=window.claude?.hot;h?.snapshot?.(()=>({ui}));const boot=d=>{if(d?.ui)Object.assign(ui,d.ui);draw()};h?.ready?h.ready(boot):boot(h?.data);
+if(HOSTED){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+}
+</script></body></html>
