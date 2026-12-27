@@ -41,6 +41,7 @@ label{display:block;margin-top:22px;color:var(--mut);font-size:15px}label input,
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin-top:18px}.pick button{align-self:start;font-size:13px;line-height:1.3;text-align:center;color:var(--mut)}.pick svg{display:block;width:100%;background:var(--soft);border-radius:16px;margin-bottom:6px}.pick [aria-pressed=true]{color:var(--ink);font-weight:600}.pick [aria-pressed=true] svg{outline:2px solid var(--on)}
 .mois{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}.mois button{width:48px;font-size:28px;text-align:center}.mois button:disabled{opacity:.2}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:4px}.cal em{font-style:normal;font-size:13px;color:var(--mut);text-align:center}.cal div,.cal button{min-height:62px;border-radius:12px;padding:6px 1px;text-align:center;display:flex;flex-direction:column;align-items:center;overflow:hidden}.cal b{font-size:15px;line-height:1.3;font-weight:400;color:var(--mut)}.cal span{font-size:10.5px;line-height:1.25;letter-spacing:-.02em;white-space:nowrap}.cal .f{background:#e6cfae}.cal .f b{color:var(--ink);font-weight:600}.cal .t{box-shadow:inset 0 0 0 2px var(--on)}
+.prev{border-top:1px solid var(--line);padding:12px 0 8px;margin-bottom:6px}.prev p{display:flex;justify-content:space-between;gap:16px;padding:4px 0;font-size:15px}.prev span:last-child{flex:none}
 </style></head><body>
 <main id="app"></main><nav id="nav"></nav><div id="toast" role="status" hidden></div>
 <script src="exos.js"></script>
@@ -150,23 +151,27 @@ function report(){const p=db.prog,L=db.logs.filter(l=>l.pid===p.id);let o=`BILAN
 
 /* ---------- conseil de charge : double progression ---------- */
 const step=e=>e.u?5:1,floorTo=(v,i)=>Math.max(0,Math.floor(v/i+1e-6)*i);
-function hist(e){const H=[];for(let i=db.logs.length-1;i>=0;i--){const l=db.logs[i];if(l.dl)continue;for(const x of l.ex)if(x.sets.length&&(x.x===e.id||norm(x.n)===norm(e.n)))H.push({...x,t:l.t})}const own=H.filter(x=>x.x===e.id);return own.length?own:H}
+function hist(e){const H=[];for(let i=db.logs.length-1;i>=0;i--){const l=db.logs[i];if(l.dl)continue;for(const x of l.ex)if(x.sets.length&&(x.x===e.id||norm(x.n)===norm(e.n)))H.push({...x,t:l.t})}
+ // même exercice et même objectif de reps, quelle que soit la séance ; sinon cet exercice-ci ; sinon tout ce qui porte ce nom
+ const same=H.filter(x=>x.lo===e.lo&&x.hi===e.hi&&x.u===e.u),own=H.filter(x=>x.x===e.id);return same.length?same:own.length?own:H}
+const recent=e=>{const o=[];for(let i=db.logs.length-1;i>=0&&o.length<3;i--){const l=db.logs[i],x=l.ex.find(x=>x.sets.length&&(x.x===e.id||norm(x.n)===norm(e.n)));if(x)o.push({x,l})}return o};
 const base=x=>{const c={};x.sets.forEach(s=>c[s.kg??0]=(c[s.kg??0]||0)+1);return+Object.keys(c).sort((a,b)=>c[b]-c[a]||a-b)[0]};
+const tip=(a,kg,e)=>a.kg==null||kg===a.kg?a.t:'Charge conseillée : '+kgTxt(a.kg,e.pdc)+'.';
 function advise(e,dl){
  const H=hist(e),h=H[0],fill=v=>Array(e.s).fill(v);let a;
- if(e.kg!=null&&!H.some(x=>x.x===e.id&&x.t>e.at))a={kg:e.kg,r:fill(e.lo),t:h?'Charge prévue par ton programme.':'Première fois : charge prévue par ton programme.'};
+ if(e.kg!=null&&!db.logs.some(l=>!l.dl&&l.t>e.at&&l.ex.some(x=>x.x===e.id&&x.sets.length)))a={kg:e.kg,r:fill(e.lo),t:h?'Charge prévue par ton programme.':'Première fois : charge prévue par ton programme.'};
  else if(!h)a={kg:null,r:fill(e.lo),t:'Première fois : choisis une charge qui te laisse 2 reps en réserve.'};
  else{const kg=base(h),R=h.sets.map(s=>s.r),st=step(e),same=h.lo===e.lo&&h.hi===e.hi&&h.u===e.u,at=i=>R[i]??R[R.length-1];
-  const last='Dernière fois : '+setsTxt(h)+'. ',u=e.u?' '+e.u:' reps';
-  if(!same){if(kg&&!e.pdc&&!e.u&&!h.u){const m=Math.max(...h.sets.map(s=>s.kg*(1+s.r/30))),k=floorTo(m/(1+(e.hi+(num(e.rir)??1))/30),e.inc);a={kg:k,r:fill(e.lo),t:last+'Objectif de reps changé : charge recalculée.'}}else a={kg,r:fill(e.lo),t:last+'Nouvel objectif de reps.'}}
+  const u=e.u?' '+e.u:' reps';
+  if(!same){if(kg&&!e.pdc&&!e.u&&!h.u){const m=Math.max(...h.sets.map(s=>s.kg*(1+s.r/30))),k=floorTo(m/(1+(e.hi+(num(e.rir)??1))/30),e.inc);a={kg:k,r:fill(e.lo),t:'Objectif de reps changé : charge recalculée.'}}else a={kg,r:fill(e.lo),t:'Nouvel objectif de reps.'}}
   else if(h.sets.length>=h.s&&h.sets.every(s=>s.r>=e.hi&&(s.kg??0)>=kg)){
-   if(kg)a={kg:kg+e.inc,r:fill(e.lo),up:1,t:last+`Objectif atteint, tu montes de ${fmt(e.inc)} kg.`};
-   else a={kg,r:fill(e.hi+st),up:1,t:last+(e.pdc?'Objectif atteint : ajoute '+(e.u?'5 '+e.u:'une rep')+' ou du lest.':'Objectif atteint.')}}
-  else if(R.every(r=>r>=e.lo)){const r=fill(0).map((_,i)=>Math.min(e.hi,at(i))),i=r.findIndex(v=>v<e.hi);if(i>=0)r[i]=Math.min(e.hi,r[i]+st);a={kg,r,t:last+'Même charge, vise '+(e.u?'5 '+e.u:'une rep')+' de plus.'}}
+   if(kg)a={kg:kg+e.inc,r:fill(e.lo),up:1,t:`Objectif atteint, tu montes de ${fmt(e.inc)} kg.`};
+   else a={kg,r:fill(e.hi+st),up:1,t:(e.pdc?'Objectif atteint : ajoute '+(e.u?'5 '+e.u:'une rep')+' ou du lest.':'Objectif atteint.')}}
+  else if(R.every(r=>r>=e.lo)){const r=fill(0).map((_,i)=>Math.min(e.hi,at(i))),i=r.findIndex(v=>v<e.hi);if(i>=0)r[i]=Math.min(e.hi,r[i]+st);a={kg,r,t:'Même charge, vise '+(e.u?'5 '+e.u:'une rep')+' de plus.'}}
   else{const g=H[1],twice=g&&base(g)===kg&&g.lo===e.lo&&g.sets.some(s=>s.r<e.lo);
-   a=twice&&kg?{kg:Math.min(kg-e.inc,floorTo(kg*.95,e.inc)),r:fill(e.lo),t:last+'Deux fois sous l’objectif : on allège pour repartir.'}:{kg,r:fill(0).map((_,i)=>Math.max(e.lo,Math.min(e.hi,at(i)))),t:last+`Même charge, vise ${e.lo}${u} partout.`}
+   a=twice&&kg?{kg:Math.min(kg-e.inc,floorTo(kg*.95,e.inc)),r:fill(e.lo),t:'Deux fois sous l’objectif : on allège pour repartir.'}:{kg,r:fill(0).map((_,i)=>Math.max(e.lo,Math.min(e.hi,at(i)))),t:`Même charge, vise ${e.lo}${u} partout.`}
    a.kg=Math.max(0,a.kg)}
-  const off=(Date.now()-h.t)/864e5;if(off>=21&&a.kg){a={kg:e.pdc?floorTo(kg*.9,e.inc):floorTo(Math.min(kg,a.kg)*.9,e.inc),r:fill(e.lo),t:last+`Reprise après ${Math.floor(off/7)} semaines : charge allégée de 10 %.`}}}
+  const off=(Date.now()-h.t)/864e5;if(off>=21&&a.kg){a={kg:e.pdc?floorTo(kg*.9,e.inc):floorTo(Math.min(kg,a.kg)*.9,e.inc),r:fill(e.lo),t:`Reprise après ${Math.floor(off/7)} semaines : charge allégée de 10 %.`}}}
  if(dl){const s=Math.ceil(e.s/2);a={kg:a.kg?floorTo(a.kg*.9,e.inc):a.kg,r:Array(s).fill(e.lo),t:'Semaine légère : moins de séries, 10 % de moins. Garde de la marge.'}}
  a.h=h;return a}
 const kgTxt=(kg,pdc)=>pdc?(kg?'+'+fmt(kg)+' kg':'poids du corps'):kg==null?'à choisir':fmt(kg)+' kg';
@@ -209,9 +214,10 @@ session(){
   const i=d.sel,q=S[i];
   return`<section class="ex open"><h2>${esc(e.n)}</h2><p class="m">${[n+' × '+rng(e),e.rir&&e.rir+' en réserve',e.rest&&'repos '+e.rest].filter(Boolean).map(esc).join(', ')}</p>${figure(e.n)}
 <div class="kg"><button data-a="kg" data-v="-1" aria-label="Moins">−</button><div>${e.pdc?'<span class="m">+</span>':''}<input id="kg" type="text" inputmode="decimal" autocomplete="off" aria-label="Charge en kg" placeholder="0" value="${kg==null?'':fmt(kg).replace(/\s/g,'')}"><span class="m">kg</span></div><button data-a="kg" data-v="1" aria-label="Plus">+</button></div>
-<p class="m ${a.up?'up':''}" style="text-align:center">${esc(a.t)}</p>
+<p id="tip" class="m ${a.up&&kg===a.kg?'up':''}" style="text-align:center">${esc(tip(a,kg,e))}</p>
 <div class="sets">${a.r.map((r,j)=>{const x=S[j],o=a.h?.sets[j],b=x&&o&&!d.dl&&((x.kg??0)>(o.kg??0)&&x.r>=e.lo||(x.kg??0)===(o.kg??0)&&x.r>o.r);return`<button data-a="set" data-v="${j}" class="${x?'d':''} ${b?'b':''} ${x&&j===i?'o':''}" aria-label="Série ${j+1}, ${x?x.r+' faites':r+' prévues'}">${x?x.r:r}</button>`}).join('')}</div>
-${q?`<div class="adj"><button class="s" data-a="rep" data-v="-1" aria-label="Moins">−</button><div>Série ${i+1} : <b>${q.r}${e.u?' '+e.u:' reps'}</b><br><button class="lk" data-a="undo">Annuler</button></div><button class="s" data-a="rep" data-v="1" aria-label="Plus">+</button></div>`:`<p class="m" style="text-align:center;padding:6px 0 12px">Touche un rond quand la série est faite.</p>`}
+${q?`<div class="adj"><button class="s" data-a="rep" data-v="-1" aria-label="Moins">−</button><div>Série ${i+1} : <b>${q.r}${e.u?' '+e.u:' reps'}</b>${q.kg?' à '+fmt(q.kg)+' kg':''}<br><button class="lk" data-a="undo">Annuler</button></div><button class="s" data-a="rep" data-v="1" aria-label="Plus">+</button></div>`:`<p class="m" style="text-align:center;padding:6px 0 12px">Touche un rond quand la série est faite.</p>`}
+${(H=>H.length?`<div class="prev"><p class="m">Séances précédentes</p>${H.map(({x,l})=>`<p><span>${esc(setsTxt(x))}</span><span class="m">${short(l.t)}${l.dl?', léger':''}</span></p>`).join('')}</div>`:'')(recent(e))}
 ${e.note?`<p class="m">${esc(e.note)}</p>`:''}<button class="lk" data-a="edit" data-v="${e.id}">Modifier l’exercice</button></section>`}).join('');
  return`<p class="m">Semaine ${d.week}${d.dl?' (légère)':''}</p><h1 style="margin:4px 0 14px">${esc(s.name)}</h1>${L}${any?`<button class="go" data-a="finish" style="${all?'':'background:var(--soft);color:var(--ink)'}">Terminer la séance</button>`:`<p style="text-align:center;margin-top:20px"><button class="lk" data-a="quit">Quitter sans enregistrer</button></p>`}`},
 done(){const l=db.logs.find(x=>x.id===ui.id);if(!l){ui.page=null;return V.home()}const n=l.ex.reduce((a,e)=>a+e.sets.length,0),b=l.ex.filter(e=>{const o=db.logs.filter(x=>x!==l&&x.t<l.t&&!x.dl).flatMap(x=>x.ex).filter(x=>norm(x.n)===norm(e.n));return!l.dl&&o.length&&score(e)>Math.max(...o.map(score))});
@@ -323,7 +329,7 @@ const A={
 };
 function draw(){const v=ui.page||ui.tab;$('app').innerHTML=V[v]();$('nav').innerHTML=[['home','Séance'],['follow','Suivi'],['prog','Programme']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${ui.tab===k?'aria-current="page"':''}>${n}</button>`).join('');if(v==='import')check()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v)});
-document.addEventListener('input',e=>{const i=e.target.id;if(i==='imp'){ui.imp=e.target.value;check()}else if(i==='note'){const l=db.logs.find(x=>x.id===ui.id);if(l){l.note=e.target.value;save()}}else if(i==='kg'){setKg(num(e.target.value));save()}});
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='imp'){ui.imp=e.target.value;check()}else if(i==='note'){const l=db.logs.find(x=>x.id===ui.id);if(l){l.note=e.target.value;save()}}else if(i==='kg'){const v=num(e.target.value),x=cur(),a=advise(x,db.draft.dl);setKg(v);save();$('tip').textContent=tip(a,v,x);$('tip').className='m '+(a.up&&v===a.kg?'up':'')}});
 document.addEventListener('focusin',e=>{if(e.target.id==='kg')setTimeout(()=>e.target.select(),0)});
 document.addEventListener('change',async e=>{if(e.target.id==='note')backup();if(e.target.id==='file'){try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;db={...blank(),...o};save();ui.tab='home';go(null);toast('Données restaurées.')}catch(x){toast('Ce fichier n’est pas une sauvegarde APEX.')}}});
 const h=window.claude?.hot;h?.snapshot?.(()=>({ui}));const boot=d=>{if(d?.ui)Object.assign(ui,d.ui);draw()};h?.ready?h.ready(boot):boot(h?.data);
