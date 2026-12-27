@@ -77,7 +77,15 @@ Règles :
 - PHASE seulement si les séances changent au cours du programme ; les semaines doivent couvrir toute la durée.
 - DÉCHARGE = numéros des semaines légères (l'app réduit elle-même séries et charges), à omettre s'il n'y en a pas.
 - garde le même nom pour un même exercice, pour que mon historique suive.
-- pas de gras, pas de tableau, pas de texte dans le bloc hors de ce format.`;
+- pas de gras, pas de tableau, pas de texte dans le bloc hors de ce format.
+
+Principes à respecter pour la prise de muscle (tiens aussi compte de mes douleurs, de mes préférences et de mes perfs) :
+- chaque muscle 2 fois par semaine, 10 à 20 séries par semaine et par muscle, un exercice indirect comptant pour une demi-série ; pas plus d'environ 11 séries par muscle dans une séance.
+- entre 5 et 20 reps, surtout 6 à 15 ; RIR 1-2 sur les gros exercices, 0-1 sur l'isolation.
+- repos : 3 min sur les gros exercices de jambes, 2 min 30 sur les développés, tractions et rowings libres, 2 min sur les machines à plusieurs articulations, 1 min 30 sur l'isolation, 1 min sur les abdos.
+- privilégie les exercices stables qui chargent le muscle étiré : leg curl assis plutôt qu'allongé, mollets debout plutôt qu'assis, extension triceps au-dessus de la tête, amplitude complète.
+- 1 h 15 maximum par séance, repos et échauffement compris.
+- garde les mêmes exercices principaux tout le programme pour mesurer la progression.`;
 const DEMO=`PROGRAMME: Exemple
 DURÉE: 8 semaines
 DÉCHARGE: 4, 8
@@ -180,6 +188,19 @@ function advise(e,dl){
 const kgTxt=(kg,pdc)=>pdc?(kg?'+'+fmt(kg)+' kg':'poids du corps'):kg==null?'à choisir':fmt(kg)+' kg';
 function setsTxt(x){const g=[];x.sets.forEach(s=>{const l=g[g.length-1];l&&l.k===s.kg?l.r.push(s.r):g.push({k:s.kg,r:[s.r]})});return g.map(q=>(x.pdc&&!q.k?'':kgTxt(q.k,x.pdc)+' × ')+q.r.join(', ')+(x.u?' '+x.u:'')).join(' puis ')}
 
+/* ---------- temps de repos conseillés (prise de muscle) ----------
+   Singer 2024 (méta-analyse) : mieux au-delà de 60 s, peu d'écart après 90 s. Mohan 2026, pratiquants entraînés :
+   2 min font aussi bien qu'un repos libre plus long. Le palier par type d'exercice est une règle pratique. */
+const LONG=['squat','smith','boxsquat','goblet','frontsquat','hack','legpress','deadlift','rdl','rdldb','goodmorning','bulgarian','lunge','stepup'],
+ MOY=['bench','benchdb','close','incline','inclinedb','ohp','ohpsit','dips','pullup','chinup','row','rowdb','hipthrust'],
+ MAC=['press','ohpmac','pushup','pulldown','pullclose','rowcable','rowmac','pulloverdb','upright'],
+ COURT=['plank','sideplank','crunch','curlup','cablecrunch','legraise','deadbug','birddog','pallof','wheel','carry','neck','wrist'];
+const advRest=e=>{const i=pic(e.n);return LONG.includes(i)?180:MOY.includes(i)?150:MAC.includes(i)?120:COURT.includes(i)?60:i?90:120};
+const secs=t=>{const s=String(t).toLowerCase().replace(',','.').replace(/\s*(-|–|à)\s*[\d.]+/,'');let m=s.match(/([\d.]+)\s*(?:min|mn|m|')\s*(\d+)?/);if(m)return m[1]*60+(+m[2]||0);m=s.match(/(\d+)\s*(?:s|"|$)/);return m?(m[1]<10?m[1]*60:+m[1]):0};
+const restTxt=e=>{const v=advRest(e);return e.rest||(v>=60?Math.floor(v/60)+' min'+(v%60?' '+v%60:''):v+' s')};
+// 40 s par série, 1 min 30 pour changer d'exercice, 8 min d'échauffement
+const lasts=(s,dl)=>{const m=Math.round((s.ex.reduce((a,e)=>{const n=dl?Math.ceil(e.s/2):e.s;return a+n*40+(n-1)*(secs(e.rest)||advRest(e))+90},0)+480)/300)*5;return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
+
 /* ---------- position dans le programme ---------- */
 const phase=(w=db.week)=>db.prog.phases.find(f=>w>=f.from&&w<=f.to)||db.prog.phases[db.prog.phases.length-1];
 const over=()=>db.week>db.prog.weeks,isDl=()=>db.prog.deload.includes(db.week);
@@ -212,7 +233,7 @@ home(){
  const p=db.prog;
  if(over())return hi+`<p class="m">${esc(p.name)}</p>${arc()}<h1>Programme terminé</h1><p class="m" style="margin-top:12px">${pl(db.logs.filter(l=>l.pid===p.id).length,'séance')} faites. Copie ton bilan dans ta conversation pour construire la suite.</p><button class="go" data-a="report">Copier mon bilan</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="page" data-v="import">Coller le programme suivant</button></p>`;
  const s=next(),f=phase();
- return hi+`<p class="m">${esc(f.name||p.name)}, semaine ${db.week} sur ${p.weeks}${isDl()?' (légère)':''}</p>${arc()}<h1>${esc(s.name)}</h1><button class="lk" data-a="page" data-v="choose">Changer de séance</button><div style="margin-top:10px">${s.ex.map(e=>{const a=advise(e,isDl());return`<div class="row i"><span class="ln">${thumb(e.n)}<span>${esc(e.n)}<br><span class="m">${a.r.length} × ${rng(e)}</span></span></span><b class="${a.up?'up':''}" style="font-weight:600">${kgTxt(a.kg,e.pdc)}</b></div>`}).join('')}</div><button class="go" data-a="start" data-v="${s.id}">Commencer</button>`},
+ return hi+`<p class="m">${esc(f.name||p.name)}, semaine ${db.week} sur ${p.weeks}${isDl()?' (légère)':''}</p>${arc()}<h1>${esc(s.name)}</h1><p class="m" style="margin-top:6px">Environ ${lasts(s,isDl())}, repos compris</p><button class="lk" data-a="page" data-v="choose">Changer de séance</button><div style="margin-top:10px">${s.ex.map(e=>{const a=advise(e,isDl());return`<div class="row i"><span class="ln">${thumb(e.n)}<span>${esc(e.n)}<br><span class="m">${a.r.length} × ${rng(e)}</span></span></span><b class="${a.up?'up':''}" style="font-weight:600">${kgTxt(a.kg,e.pdc)}</b></div>`}).join('')}</div><button class="go" data-a="start" data-v="${s.id}">Commencer</button>`},
 choose(){return back('Semaine '+db.week)+`<h1>Choisir la séance</h1><div style="margin-top:16px">${phase().sessions.map(s=>`<button class="row" data-a="pick" data-v="${s.id}"><span>${esc(s.name)}</span><span class="m">${db.done.includes(s.id)?'faite':''}</span></button>`).join('')}</div><p style="margin-top:14px"><button class="lk" data-a="skip">Passer « ${esc(next().name)} » cette semaine</button></p>`},
 session(){
  const d=db.draft,s=find(d.sid);let all=true,any=false;
@@ -220,7 +241,7 @@ session(){
   const a=advise(e,d.dl),S=d.sets[e.id]||[],n=a.r.length,c=a.r.filter((_,i)=>S[i]).length,kg=d.kg[e.id]!==undefined?d.kg[e.id]:a.kg;if(c<n)all=false;if(c)any=true;
   if(d.open!==e.id)return`<div class="ex"><button class="row i" data-a="open" data-v="${e.id}" aria-expanded="false"><span class="ln" style="${c>=n?'opacity:.6':''}">${thumb(e.n)}<span>${esc(e.n)}</span></span><span class="m">${c>=n?'✓':c?c+' / '+n:kgTxt(kg,e.pdc)}</span></button></div>`;
   const i=d.sel,q=S[i];
-  return`<section class="ex open"><h2>${esc(e.n)}</h2><p class="m">${[n+' × '+rng(e),e.rir&&e.rir+' en réserve',e.rest&&'repos '+e.rest].filter(Boolean).map(esc).join(', ')}</p>${figure(e.n)}
+  return`<section class="ex open"><h2>${esc(e.n)}</h2><p class="m">${[n+' × '+rng(e),e.rir&&e.rir+' en réserve','repos '+restTxt(e)].filter(Boolean).map(esc).join(', ')}</p>${figure(e.n)}
 <div class="kg"><button data-a="kg" data-v="-1" aria-label="Moins">−</button><div>${e.pdc?'<span class="m">+</span>':''}<input id="kg" type="text" inputmode="decimal" autocomplete="off" aria-label="Charge en kg" placeholder="0" value="${kg==null?'':fmt(kg).replace(/\s/g,'')}"><span class="m">kg</span></div><button data-a="kg" data-v="1" aria-label="Plus">+</button></div>
 <p id="tip" class="m ${a.up&&kg===a.kg?'up':''}" style="text-align:center">${esc(tip(a,kg,e))}</p>
 <div class="sets">${a.r.map((r,j)=>{const x=S[j],o=a.h?.sets[j],b=x&&o&&!d.dl&&((x.kg??0)>(o.kg??0)&&x.r>=e.lo||(x.kg??0)===(o.kg??0)&&x.r>o.r);return`<button data-a="set" data-v="${j}" class="${x?'d':''} ${b?'b':''} ${x&&j===i?'o':''}" aria-label="Série ${j+1}, ${x?x.r+' faites':r+' prévues'}">${x?x.r:r}</button>`}).join('')}</div>
@@ -246,7 +267,7 @@ prog(){
  return`<h1>${esc(p.name)}</h1><p class="m" style="margin-top:8px">${over()?'Terminé':`Semaine ${db.week} sur ${p.weeks}`}${p.deload.length?`, semaines légères : ${p.deload.join(', ')}`:''}</p>${p.note?`<p style="margin-top:14px">${esc(p.note)}</p>`:''}${p.phases.map(f=>`<h2 style="margin:28px 0 4px">${esc(f.name||'Séances')}${p.phases.length>1?` <span class="m" style="font-weight:400">semaines ${f.from} à ${f.to}</span>`:''}</h2>${f.sessions.map(s=>`<button class="row" data-a="sess" data-v="${s.id}"><span>${esc(s.name)}</span><span class="m">${pl(s.ex.length,'exercice')}</span></button>`).join('')}`).join('')}`+foot},
 sess(){const s=find(ui.id);if(!s){ui.page=null;return V.prog()}return back()+`<h1>${esc(s.name)}</h1><p class="m" style="margin:8px 0 12px">Touche un exercice pour le modifier.</p>${s.ex.map(e=>`<button class="row i" data-a="edit" data-v="${e.id}"><span class="ln">${thumb(e.n)}<span>${esc(e.n)}<br><span class="m">${e.s} × ${rng(e)}</span></span></span><span class="m">${kgTxt(advise(e,false).kg,e.pdc)}</span></button>`).join('')}<button class="row" data-a="add" data-v="${s.id}">Ajouter un exercice</button>`},
 edit(){const s=sessOf(ui.ex),e=s?.ex.find(x=>x.id===ui.ex);if(!e){ui.page=null;return V[ui.tab]()}const i=s.ex.indexOf(e),k=advise(e,false).kg;
- return back(s.name)+`<label style="margin-top:0">Exercice<input id="f-n" type="text" autocomplete="off" value="${esc(e.n)}"></label><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:24px"><label>Séries<input id="f-s" type="text" inputmode="numeric" value="${e.s}"></label><label>Reps<input id="f-r" type="text" value="${rng(e)}"></label><label>${e.pdc?'Lest':'Prochaine charge'} (kg)<input id="f-k" type="text" inputmode="decimal" value="${k==null?'':fmt(k).replace(/\s/g,'')}"></label><label>Palier (kg)<input id="f-i" type="text" inputmode="decimal" value="${fmt(e.inc)}"></label></div><label>Consigne<input id="f-o" type="text" value="${esc(e.note)}"></label><button class="go" data-a="saveex">Enregistrer</button><div style="display:flex;gap:24px;margin-top:18px;flex-wrap:wrap"><button class="lk" data-a="page" data-v="pict">${pic(e.n)?'Changer':'Choisir'} l’image</button>${i?'<button class="lk" data-a="move" data-v="-1">Monter</button>':''}${i<s.ex.length-1?'<button class="lk" data-a="move" data-v="1">Descendre</button>':''}${s.ex.length>1?`<button class="lk bad" data-a="delex">${ui.sure?'Confirmer':'Supprimer'}</button>`:''}</div>`},
+ return back(s.name)+`<label style="margin-top:0">Exercice<input id="f-n" type="text" autocomplete="off" value="${esc(e.n)}"></label><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:24px"><label>Séries<input id="f-s" type="text" inputmode="numeric" value="${e.s}"></label><label>Reps<input id="f-r" type="text" value="${rng(e)}"></label><label>${e.pdc?'Lest':'Prochaine charge'} (kg)<input id="f-k" type="text" inputmode="decimal" value="${k==null?'':fmt(k).replace(/\s/g,'')}"></label><label>Palier (kg)<input id="f-i" type="text" inputmode="decimal" value="${fmt(e.inc)}"></label></div><label>Repos entre les séries<input id="f-p" type="text" value="${esc(e.rest)}" placeholder="${restTxt({...e,rest:''})} conseillé"></label><label>Consigne<input id="f-o" type="text" value="${esc(e.note)}"></label><button class="go" data-a="saveex">Enregistrer</button><div style="display:flex;gap:24px;margin-top:18px;flex-wrap:wrap"><button class="lk" data-a="page" data-v="pict">${pic(e.n)?'Changer':'Choisir'} l’image</button>${i?'<button class="lk" data-a="move" data-v="-1">Monter</button>':''}${i<s.ex.length-1?'<button class="lk" data-a="move" data-v="1">Descendre</button>':''}${s.ex.length>1?`<button class="lk bad" data-a="delex">${ui.sure?'Confirmer':'Supprimer'}</button>`:''}</div>`},
 pict(){const n=exName(),c=pic(n);return back()+`<h1>Choisir l’image</h1><p class="m" style="margin-top:8px">${esc(n)}</p><div class="pick">${EXOS.ids.map(i=>`<button data-a="img" data-v="${i}" aria-pressed="${i===c}">${EXOS.svg(i,1,1)}${EXOS.name(i)}</button>`).join('')}</div>`},
 import(){return back()+`<h1>Coller un programme</h1><p class="m" style="margin:10px 0 16px">Dans ta conversation, donne d’abord la consigne ci-dessous. Colle ensuite ici le texte obtenu.</p><button class="lk" data-a="brief">Copier la consigne pour Claude</button><textarea id="imp" rows="9" aria-label="Texte du programme" autocapitalize="off" autocomplete="off" spellcheck="false" style="margin-top:14px;font-size:16px" placeholder="PROGRAMME: …">${esc(ui.imp)}</textarea><div id="chk"></div>`},
 backup(){const g=gh();return back()+`<h1>Sauvegarde</h1>${!HOSTED?'<p class="m" style="margin-top:14px">Disponible dans la version installée depuis GitHub. Ici, tes données restent seulement dans ce navigateur.</p>':`
@@ -315,7 +336,7 @@ const A={
  saveex(){const e=sessOf(ui.ex).ex.find(x=>x.id===ui.ex),r=reps($('f-r').value),s=parseInt($('f-s').value),n=$('f-n').value.trim(),k=num($('f-k').value),i=num($('f-i').value);
   if(!n||!r||!(s>0&&s<=12)){toast(!n?'Donne un nom à l’exercice.':!r?'Reps : écris par exemple 8-12.':'Séries : un nombre de 1 à 12.');return}
   const old=advise(e,false).kg,ren=norm(n)!==norm(e.n);if(ren){e.id=uid();ui.ex=e.id}
-  Object.assign(e,{n,s,lo:r.lo,hi:r.hi,u:r.u,note:$('f-o').value.trim(),inc:i||e.inc});
+  Object.assign(e,{n,s,lo:r.lo,hi:r.hi,u:r.u,note:$('f-o').value.trim(),rest:$('f-p').value.trim(),inc:i||e.inc});
   if(ren&&k===old){e.kg=null;e.at=Date.now()}else if(k!==old){e.kg=k;e.at=Date.now()}
   const d=db.draft;if(d&&find(d.sid)?.ex.includes(e)){if(k!==old&&k!=null)delete d.kg[e.id];d.open=e.id;d.sel=-1}
   save(true);toast('Exercice enregistré.');A.back()},
