@@ -25,7 +25,6 @@ nav button{flex:0 1 180px;min-height:58px;text-align:center;font-size:15px;color
 input[type=text],textarea{display:block;width:100%;min-height:50px;font-size:17px;border-bottom:1px solid var(--line);padding:8px 0;outline-offset:6px}textarea{background:var(--soft);border:0;border-radius:14px;padding:14px;resize:vertical}
 label{display:block;margin-top:22px;color:var(--mut);font-size:15px}label input,label textarea{color:var(--ink)}
 #toast{position:fixed;left:24px;right:24px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:492px;margin:auto;background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:14px;font-size:15px}
-.arc{display:block;width:100%;margin:18px 0 6px}
 .ex{border-bottom:1px solid var(--line)}.ex>.row{border:0}.open{padding:22px 0 14px}
 .kg{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;margin:22px 0 6px}
 .kg button,.adj button.s{width:56px;height:56px;border-radius:50%;background:var(--soft);font-size:26px;font-weight:300;text-align:center}
@@ -52,6 +51,9 @@ body:has(.act) main{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))
 .adj{scroll-margin-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .info{display:flex;gap:8px;margin-top:12px}.info div{flex:1 1 auto;background:var(--soft);border-radius:14px;padding:9px 12px 8px;font-size:13px;line-height:1.3;color:var(--mut)}.info b{display:block;font-size:18px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}.info .hot{background:#fbd9b5;color:#7c3d0c}.info .hot b{color:#8f3f08}
 .tipbox{background:#fbe6cd;border-radius:14px;padding:12px 14px;margin:4px 0 10px;font-size:16px;line-height:1.4}.tipbox b{display:block;font-size:13px;color:#8f3f08}.tip{font-weight:600}.tip:not(.up){color:var(--ink)}.key{color:var(--up);font-weight:700}
+.hd{display:flex;justify-content:space-between;align-items:baseline}.hd b{font-size:18px}
+.weeks{display:flex;gap:4px;margin:10px 0 20px}.weeks div{flex:1;text-align:center;font-size:12px;color:var(--mut)}.weeks i{display:block;height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin-bottom:4px}.weeks u{display:block;height:100%;background:var(--ink)}.weeks .now u{background:var(--on)}.weeks span.now{color:var(--up);font-weight:700}
+.wk{display:grid;gap:8px 6px;margin-bottom:26px}.wk button{font-size:12px;letter-spacing:-.035em;line-height:1.25;text-align:center;color:var(--mut);white-space:nowrap}.im{display:block;position:relative;margin-bottom:5px}.im .th{width:100%;height:auto;aspect-ratio:1}.cur .th{outline:3px solid var(--on);outline-offset:-1px}.wk .cur{color:var(--ink);font-weight:700}.ok .th{opacity:.35}.im em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:24px;color:var(--ink)}
 </style></head><body>
 <main id="app"></main><nav id="nav"></nav><div id="toast" role="status" hidden></div>
 <script src="exos.js"></script>
@@ -226,9 +228,10 @@ if(!still)requestAnimationFrame(function loop(t){requestAnimationFrame(loop);if(
 
 /* ---------- écrans ---------- */
 const back=(t='')=>`<div class="bar"><button data-a="back" aria-label="Retour">‹ Retour</button><span class="m">${esc(t)}</span></div>`;
-function arc(){const W=db.prog.weeks,n=phase().sessions.length,f=Math.min(1,(db.week-1+db.done.length/n)/W),pt=t=>[8+326*t,132-120*(1-(1-t)**2)],P=(a,b)=>{let d='';for(let i=0;i<=60;i++){const q=pt(a+(b-a)*i/60);d+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return d},c=pt(f);
- let k='';for(let i=1;i<=W;i++){const q=pt(i/W);k+=`<circle cx="${q[0]}" cy="${q[1]}" r="${i===W?4:2}" fill="${i/W<=f?'var(--ink)':'var(--bg)'}" stroke="${i/W<=f?'var(--ink)':'var(--mut)'}"/>`}
- return`<svg class="arc" viewBox="0 0 342 142" role="img" aria-label="${Math.round(f*100)} % du programme"><path d="${P(0,1)}" fill="none" stroke="var(--line)" stroke-width="1.5"/>${f?`<path d="${P(0,f)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`:''}${k}<circle cx="${c[0]}" cy="${c[1]}" r="7" fill="var(--up)" stroke="var(--bg)" stroke-width="3"/></svg>`}
+// Une barre par semaine : remplie = faite, orange = en cours, L = semaine légère.
+function weeks(){const p=db.prog,n=phase().sessions.length;return`<div class="weeks" role="img" aria-label="Semaine ${Math.min(db.week,p.weeks)} sur ${p.weeks}">${Array.from({length:p.weeks},(_,i)=>{const w=i+1,f=w<db.week?100:w===db.week?Math.max(8,db.done.length/n*100):0;return`<div><i class="${w===db.week?'now':''}"><u style="width:${f}%"></u></i>${p.weeks<=16?`<span class="${w===db.week?'now':''}">${p.deload.includes(w)?'Légère':w}</span>`:''}</div>`}).join('')}</div>`}
+const label=n=>{const w=n.split(/\s+/),z=w[w.length-1];return[w[0].length>8?w[0].slice(0,7)+'.':w[0],w.length>1&&/^[A-Z0-9]$/.test(z)?z:''].filter(Boolean).join(' ')};
+function week(s){const S=phase().sessions;return`<div class="wk" style="grid-template-columns:repeat(${Math.min(6,Math.max(3,S.length))},minmax(0,1fr))">${S.map(x=>{const d=db.done.includes(x.id);return`<button data-a="pick" data-v="${x.id}" class="${x===s?'cur':''} ${d?'ok':''}" aria-label="${esc(x.name)}${d?', faite':''}" aria-pressed="${x===s}"><span class="im">${thumb(x.ex[0].n)}${d?'<em>✓</em>':''}</span>${esc(label(x.name))}</button>`}).join('')}</div>`}
 // Salut animé à l'ouverture seulement ; ensuite il reste affiché, immobile.
 let fresh=true;
 function hello(){let i=0;const w=t=>[...t].map(c=>`<i style="--i:${i++}">${c}</i>`).join('');const h=`<p class="hi${fresh?' go-in':''}" aria-label="Bonjour Hugo"><span aria-hidden="true">${w('Bonjour')} <span class="me">${w('Hugo')}<svg viewBox="0 0 86 26" preserveAspectRatio="none"><path d="M0 24L86 0L54 18L26 26Z"/></svg></span></span></p>`;if(fresh)setTimeout(()=>fresh=false,1500);return h}
@@ -240,10 +243,9 @@ home(){
  const hi=hello();
  if(!db.prog)return hi+`<h1>APEX</h1><p class="m" style="margin:14px 0 0">Colle ton programme. L’app te donne la charge du jour, tu touches un rond par série faite.</p><button class="go" data-a="page" data-v="import">Coller mon programme</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="demo">Essayer avec un exemple</button></p>`;
  const p=db.prog;
- if(over())return hi+`<p class="m">${esc(p.name)}</p>${arc()}<h1>Programme terminé</h1><p class="m" style="margin-top:12px">${pl(db.logs.filter(l=>l.pid===p.id).length,'séance')} faites. Copie ton bilan dans ta conversation pour construire la suite.</p><button class="go" data-a="report">Copier mon bilan</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="page" data-v="import">Coller le programme suivant</button></p>`;
+ if(over())return hi+`<p class="m">${esc(p.name)}</p>${weeks()}<h1>Programme terminé</h1><p class="m" style="margin-top:12px">${pl(db.logs.filter(l=>l.pid===p.id).length,'séance')} faites. Copie ton bilan dans ta conversation pour construire la suite.</p><button class="go" data-a="report">Copier mon bilan</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="page" data-v="import">Coller le programme suivant</button></p>`;
  const s=next(),f=phase();
- return hi+`<p class="m">${esc(f.name||p.name)}, semaine ${db.week} sur ${p.weeks}${isDl()?' (légère)':''}</p>${arc()}<h1>${esc(s.name)}</h1><p class="m" style="margin-top:6px"><b class="key">Environ ${lasts(s,isDl())}</b>, repos compris</p><button class="lk" data-a="page" data-v="choose">Changer de séance</button><div style="margin-top:10px">${s.ex.map(e=>{const a=advise(e,isDl());return`<div class="row i"><span class="ln">${thumb(e.n)}<span>${esc(e.n)}<br><span class="m">${a.r.length} × ${rng(e)}</span></span></span><b class="${a.up?'up':''}" style="font-weight:600">${kgTxt(a.kg,e.pdc)}</b></div>`}).join('')}</div><div class="act"><button class="go" data-a="start" data-v="${s.id}">Commencer</button></div>`},
-choose(){return back('Semaine '+db.week)+`<h1>Choisir la séance</h1><div style="margin-top:16px">${phase().sessions.map(s=>`<button class="row" data-a="pick" data-v="${s.id}"><span>${esc(s.name)}</span><span class="m">${db.done.includes(s.id)?'faite':''}</span></button>`).join('')}</div><p style="margin-top:14px"><button class="lk" data-a="skip">Passer « ${esc(next().name)} » cette semaine</button></p>`},
+ return hi+`<div class="hd"><b>Semaine ${db.week} sur ${p.weeks}${isDl()?', légère':''}</b><span class="m">${db.done.length} séance${db.done.length>1?'s':''} sur ${f.sessions.length}</span></div>${weeks()}${week(s)}<h1>${esc(s.name)}</h1><p class="m" style="margin-top:6px"><b class="key">Environ ${lasts(s,isDl())}</b>, repos compris</p><button class="lk" data-a="skip">${ui.sure?'Confirmer : passer sans la faire':'Passer cette séance'}</button><div style="margin-top:10px">${s.ex.map(e=>{const a=advise(e,isDl());return`<div class="row i"><span class="ln">${thumb(e.n)}<span>${esc(e.n)}<br><span class="m">${a.r.length} × ${rng(e)}</span></span></span><b class="${a.up?'up':''}" style="font-weight:600">${kgTxt(a.kg,e.pdc)}</b></div>`}).join('')}</div><div class="act"><button class="go" data-a="start" data-v="${s.id}">Commencer</button></div>`},
 session(){
  const d=db.draft,s=find(d.sid);let all=true,any=false;
  const L=s.ex.map(e=>{
@@ -327,7 +329,7 @@ const A={
  demo(){const{p}=parse(DEMO),D=864e5;p.at=Date.now()-20*D;db=blank();db.demo=true;db.prog=p;p.phases[0].sessions.forEach(s=>s.ex.forEach(e=>e.at=p.at));
   for(let w=0;w<2;w++)p.phases[0].sessions.forEach((s,j)=>db.logs.push({id:uid(),t:Date.now()-(15-w*7-j*2)*D,pid:p.id,week:w+1,name:s.name,note:'',dl:false,ex:s.ex.map((e,q)=>({x:e.id,n:e.n,s:e.s,lo:e.lo,hi:e.hi,u:e.u,pdc:e.pdc,sets:Array.from({length:e.s},(_,i)=>({kg:e.kg,r:q===0&&w?e.hi:Math.min(e.hi,e.lo+1+w-(i>2?1:0))}))}))}));
   db.week=3;save();draw();toast('Données d’exemple, effacées dès que tu colles ton programme.')},
- pick(v){ui.pick=v;go(null)},skip(){mark(next().id);save();go(null)},
+ pick(v){ui.pick=v;go(null)},skip(){if(!ui.sure){ui.sure=true;draw();return}mark(next().id);save();go(null)},
  start(v){ui.stop=false;const s=find(v);db.draft={sid:v,week:db.week,dl:isDl(),kg:{},sets:{},open:s.ex[0].id,sel:-1};save();go(null)},
  none(){},stop(){ui.stop=true;ui.sure=false;draw()},keep(){ui.stop=false;draw()},
  nexte(){const d=db.draft,X=find(d.sid).ex,i=X.findIndex(e=>e.id===d.open),left=e=>advise(e,d.dl).r.some((_,k)=>!d.sets[e.id]?.[k]),n=[...X.slice(i+1),...X.slice(0,i)].find(left);if(n)A.open(n.id);else toast('C’est le dernier exercice.')},
