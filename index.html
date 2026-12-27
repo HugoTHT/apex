@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>APEX</title>
-<meta name="claude:search" content="Carnet de musculation en français, minimaliste, beige et marron, avec un schéma animé par exercice. On colle un programme de un à trois mois, l'app propose la charge de chaque exercice, on touche un rond par série faite. Historique, progression par exercice et modification du programme.">
+<meta name="claude:search" content="Carnet de musculation en français, minimaliste, beige et marron, avec un schéma animé par exercice. On colle un programme de un à trois mois, l'app propose la charge de chaque exercice, on touche un rond par série faite. Calendrier des séances, progression par exercice et modification du programme.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f8f0e4"><meta name="apple-mobile-web-app-title" content="APEX">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
@@ -39,6 +39,8 @@ label{display:block;margin-top:22px;color:var(--mut);font-size:15px}label input,
 .th{flex:none;width:58px;height:58px;border-radius:14px;background:var(--soft);display:block}.ln{display:flex;align-items:center;gap:14px}.row.i{padding:9px 0}
 .fig{background:var(--soft);border-radius:22px;margin:16px 0 8px;display:flex}.fig svg{display:block;width:100%;flex:1}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin-top:18px}.pick button{align-self:start;font-size:13px;line-height:1.3;text-align:center;color:var(--mut)}.pick svg{display:block;width:100%;background:var(--soft);border-radius:16px;margin-bottom:6px}.pick [aria-pressed=true]{color:var(--ink);font-weight:600}.pick [aria-pressed=true] svg{outline:2px solid var(--on)}
+.mois{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}.mois button{width:48px;font-size:28px;text-align:center}.mois button:disabled{opacity:.2}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:4px}.cal em{font-style:normal;font-size:13px;color:var(--mut);text-align:center}.cal div,.cal button{min-height:62px;border-radius:12px;padding:6px 1px;text-align:center;display:flex;flex-direction:column;align-items:center;overflow:hidden}.cal b{font-size:15px;line-height:1.3;font-weight:400;color:var(--mut)}.cal span{font-size:10.5px;line-height:1.25;letter-spacing:-.02em;white-space:nowrap}.cal .f{background:#e6cfae}.cal .f b{color:var(--ink);font-weight:600}.cal .t{box-shadow:inset 0 0 0 2px var(--on)}
 </style></head><body>
 <main id="app"></main><nav id="nav"></nav><div id="toast" role="status" hidden></div>
 <script src="exos.js"></script>
@@ -88,7 +90,7 @@ Extension poulie corde | 4x10-15 | 25 kg`;
 
 /* ---------- données ---------- */
 const blank=()=>({v:1,prog:null,week:1,done:[],logs:[],draft:null,past:[],img:{}});
-let db=blank(),ui={tab:'home',page:null,seg:'ex',imp:'',pick:null};
+let db=blank(),ui={tab:'home',page:null,seg:'cal',mo:0,imp:'',pick:null};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)db={...blank(),...s}}catch(e){}
 const $=i=>document.getElementById(i),uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -215,9 +217,9 @@ ${e.note?`<p class="m">${esc(e.note)}</p>`:''}<button class="lk" data-a="edit" d
 done(){const l=db.logs.find(x=>x.id===ui.id);if(!l){ui.page=null;return V.home()}const n=l.ex.reduce((a,e)=>a+e.sets.length,0),b=l.ex.filter(e=>{const o=db.logs.filter(x=>x!==l&&x.t<l.t&&!x.dl).flatMap(x=>x.ex).filter(x=>norm(x.n)===norm(e.n));return!l.dl&&o.length&&score(e)>Math.max(...o.map(score))});
  return`<h1>Séance terminée</h1><p class="m" style="margin-top:8px">${esc(l.name)}</p><div class="big"><span class="m"><b style="color:var(--ink)">${n}</b>séries</span><span class="m"><b style="color:var(--ink)">${fmt(Math.round(ton(l)))}</b>kg soulevés</span></div>${b.length?`<h2 class="up">Record battu</h2>${b.map(e=>`<div class="row"><span>${esc(e.n)}</span><span class="up">${esc(setsTxt({...e,sets:[top(e)]}))}</span></div>`).join('')}`:''}<label>Tes sensations (facultatif)<textarea id="note" rows="3" style="margin-top:8px">${esc(l.note)}</textarea></label><button class="go" data-a="home">OK</button>`},
 follow(){
- const seg=`<h1>Suivi</h1><div class="seg"><button data-a="seg" data-v="ex" aria-pressed="${ui.seg==='ex'}">Progression</button><button data-a="seg" data-v="se" aria-pressed="${ui.seg==='se'}">Historique</button></div>`;
- if(!db.logs.length)return seg+'<p class="m" style="margin-top:16px">Rien pour l’instant. Ta première séance terminée apparaîtra ici.</p>';
- if(ui.seg==='se'){let m='';return seg+[...db.logs].reverse().map(l=>{const k=new Date(l.t).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),h=k!==m?`<h2 style="margin:26px 0 4px">${k[0].toUpperCase()+k.slice(1)}</h2>`:'';m=k;return h+`<button class="row" data-a="log" data-v="${l.id}"><span>${esc(l.name)}</span><span class="m">${short(l.t)}</span></button>`}).join('')}
+ const ex=ui.seg==='ex',seg=`<h1>Suivi</h1><div class="seg"><button data-a="seg" data-v="cal" aria-pressed="${!ex}">Calendrier</button><button data-a="seg" data-v="ex" aria-pressed="${ex}">Progression</button></div>`;
+ if(!ex)return seg+calendar();
+ if(!db.logs.length)return seg+'<p class="m" style="margin-top:16px">Rien pour l’instant. Tes progrès apparaîtront après ta première séance.</p>';
  const M=new Map();db.logs.forEach(l=>l.ex.forEach(e=>{if(!l.dl)M.set(norm(e.n),e.n)}));
  return seg+[...M].reverse().map(([k,n])=>{const c=curve(k),v=c.p.map(x=>x.v),g=v[v.length-1]-v[0];return`<button class="row" data-a="exo" data-v="${esc(k)}"><span>${esc(n)}</span><span style="display:flex;gap:14px;align-items:center">${spark(v)}<span class="${g>0?'up':'m'}" style="width:76px">${g>0?'+':''}${v.length>1?fmt(Math.round(g*10)/10)+' '+c.u:'–'}</span></span></button>`}).join('')},
 exo(){const c=curve(ui.id),p=c.p;if(!p.length){ui.page=null;return V.follow()}const n=p[p.length-1].e.n,v=p.map(x=>x.v),mx=Math.max(...v);
@@ -236,6 +238,15 @@ import(){return back()+`<h1>Coller un programme</h1><p class="m" style="margin:1
 backup(){const g=gh();return back()+`<h1>Sauvegarde</h1>${!HOSTED?'<p class="m" style="margin-top:14px">Disponible dans la version installée depuis GitHub. Ici, tes données restent seulement dans ce navigateur.</p>':`
 <p class="m" style="margin-top:12px">Tes séances sont enregistrées sur ce téléphone. Une copie te protège si tu le changes ou effaces l’app.</p>${g?`<div class="row" style="margin-top:14px"><span>${esc(g.repo)}<br><span class="m ${g.err?'bad':''}">${g.err?esc(g.err):g.t?'Dernière copie : '+new Date(g.t).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'}):'Pas encore de copie'}</span></span></div><button class="go" data-a="ghnow">Sauvegarder maintenant</button><p style="margin-top:16px;display:flex;gap:24px;flex-wrap:wrap"><button class="lk" data-a="ghget">${ui.sure?'Confirmer : remplacer les données d’ici':'Restaurer la copie'}</button><button class="lk" data-a="ghoff">Désactiver</button></p>`:`<h2 style="margin-top:30px">Automatique, sur GitHub</h2><p class="m" style="margin-top:6px">Après chaque séance, vers un dépôt privé. <a style="color:inherit" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crée une clé</a> limitée à ce dépôt, avec « Contents : Read and write ».</p><label>Dépôt privé<input id="g-r" type="text" autocapitalize="off" autocorrect="off" value="HugoTHT/heritage-sauvegardes"></label><label>Clé GitHub<input id="g-t" type="password" autocomplete="off" style="display:block;width:100%;min-height:50px;border-bottom:1px solid var(--line)"></label><button class="go" data-a="ghon">Activer</button>`}
 <h2 style="margin-top:36px">Fichier</h2><button class="row" data-a="exp"><span>Enregistrer un fichier</span><span class="m">›</span></button><label class="row" style="margin:0;color:var(--ink);font-size:17px"><span>Restaurer un fichier</span><input id="file" type="file" accept=".json,application/json" style="width:130px;font-size:13px"></label>`}`}};
+// Calendrier : construit à partir des séances terminées, rien à saisir.
+const tag=n=>n.split(/[\s+/&,-]+/).filter(w=>w&&!/^(et|de|du|des|la|le|les|séance)$/i.test(w)).slice(0,2).map(w=>w.length>8?w.slice(0,6)+'.':w);
+function calendar(){
+ const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+ui.mo,1),y=m.getFullYear(),q=m.getMonth(),L=db.logs.filter(l=>{const d=new Date(l.t);return d.getFullYear()===y&&d.getMonth()===q}).sort((a,b)=>a.t-b.t);
+ const first=db.logs.length?new Date(Math.min(...db.logs.map(l=>l.t))):now,name=m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}),prev=m>new Date(first.getFullYear(),first.getMonth(),1);
+ let c='<i></i>'.repeat((m.getDay()+6)%7);
+ for(let d=1;d<=new Date(y,q+1,0).getDate();d++){const X=L.filter(l=>new Date(l.t).getDate()===d),t=!ui.mo&&d===now.getDate()?' t':'';
+  c+=X.length?`<button class="f${t}" data-a="log" data-v="${X[0].id}" aria-label="${d}, ${esc(X.map(l=>l.name).join(', '))}"><b>${d}</b>${tag(X[0].name).map(w=>`<span>${esc(w)}</span>`).join('')}${X.length>1?`<span>+${X.length-1}</span>`:''}</button>`:`<div class="${t}"><b>${d}</b></div>`}
+ return`<div class="mois"><button data-a="mo" data-v="-1" aria-label="Mois précédent" ${prev?'':'disabled'}>‹</button><h2>${name[0].toUpperCase()+name.slice(1)}</h2><button data-a="mo" data-v="1" aria-label="Mois suivant" ${ui.mo<0?'':'disabled'}>›</button></div><div class="cal" aria-hidden="true">${['L','M','M','J','V','S','D'].map(x=>`<em>${x}</em>`).join('')}</div><div class="cal">${c}</div><p class="m" style="margin:18px 0 4px">${L.length?pl(L.length,'séance')+' ce mois':'Aucune séance ce mois. Elles s’ajoutent toutes seules quand tu les termines.'}</p>${[...L].reverse().map(l=>`<button class="row" data-a="log" data-v="${l.id}"><span>${esc(l.name)}</span><span class="m">${new Date(l.t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})}</span></button>`).join('')}`}
 function check(){const c=$('chk');if(!c)return;if(!ui.imp.trim()){c.innerHTML='';return}const{p,err}=parse(ui.imp),same=db.prog&&norm(db.prog.name)===norm(p.name);
  c.innerHTML=err.length?`<h2 style="margin:22px 0 6px">À corriger</h2>${err.slice(0,6).map(e=>`<p class="m bad">${esc(e)}</p>`).join('')}`:`<h2 style="margin:22px 0 4px">${esc(p.name)}</h2><p class="m">${p.weeks} semaines${p.phases.length>1?', '+p.phases.length+' phases':''}, ${pl(p.phases[0].sessions.length,'séance')} par semaine</p>${p.phases[0].sessions.map(s=>`<p class="m">${esc(s.name)} : ${pl(s.ex.length,'exercice')}</p>`).join('')}${same&&!over()?`<button class="go" data-a="update">Mettre à jour, garder ma semaine</button><p style="text-align:center;margin-top:12px"><button class="lk" data-a="begin">Reprendre à la semaine 1</button></p>`:`<button class="go" data-a="begin">Commencer ce programme</button>${db.prog&&!db.demo?'<p class="m" style="margin-top:12px;text-align:center">Il remplace le programme en cours. Ton historique est conservé.</p>':''}`}`}
 
@@ -266,7 +277,7 @@ async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}cat
 function install(p){if(db.demo){db={...blank(),img:db.img}}else if(db.prog)db.past.push({name:db.prog.name,from:db.prog.at,to:Date.now()});db.prog=p;db.week=1;db.done=[];db.draft=null;ui.imp='';ui.pick=null}
 const setKg=v=>{const d=db.draft,e=cur(),S=d.sets[e.id],n=advise(e,d.dl).r.length;d.kg[e.id]=v;if(S&&Array.from({length:n},(_,i)=>S[i]).every(Boolean))S.forEach(s=>s.kg=v)};
 const A={
- tab(v){ui.tab=v;go(null)},home(){ui.tab='home';go(null)},page(v){if(v==='pict')ui.pf=ui.page;go(v)},img(v){const n=exName();if(n)db.img[norm(n)]=v;save(true);A.back()},seg(v){ui.seg=v;draw()},
+ tab(v){ui.tab=v;go(null)},home(){ui.tab='home';go(null)},page(v){if(v==='pict')ui.pf=ui.page;go(v)},img(v){const n=exName();if(n)db.img[norm(n)]=v;save(true);A.back()},seg(v){ui.seg=v;ui.mo=0;draw()},mo(v){ui.mo=Math.min(0,ui.mo+ +v);draw()},
  back(){if(ui.page==='pict')go(ui.pf);else if(ui.page==='edit'&&ui.from)go(ui.from);else go(null)},
  demo(){const{p}=parse(DEMO),D=864e5;p.at=Date.now()-20*D;db=blank();db.demo=true;db.prog=p;p.phases[0].sessions.forEach(s=>s.ex.forEach(e=>e.at=p.at));
   for(let w=0;w<2;w++)p.phases[0].sessions.forEach((s,j)=>db.logs.push({id:uid(),t:Date.now()-(15-w*7-j*2)*D,pid:p.id,week:w+1,name:s.name,note:'',dl:false,ex:s.ex.map((e,q)=>({x:e.id,n:e.n,s:e.s,lo:e.lo,hi:e.hi,u:e.u,pdc:e.pdc,sets:Array.from({length:e.s},(_,i)=>({kg:e.kg,r:q===0&&w?e.hi:Math.min(e.hi,e.lo+1+w-(i>2?1:0))}))}))}));
