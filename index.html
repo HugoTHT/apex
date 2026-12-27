@@ -193,8 +193,8 @@ function setsTxt(x){const g=[];x.sets.forEach(s=>{const l=g[g.length-1];l&&l.k==
    2 min font aussi bien qu'un repos libre plus long. Le palier par type d'exercice est une règle pratique. */
 const LONG=['squat','smith','boxsquat','goblet','frontsquat','hack','legpress','deadlift','rdl','rdldb','goodmorning','bulgarian','lunge','stepup'],
  MOY=['bench','benchdb','close','incline','inclinedb','ohp','ohpsit','dips','pullup','chinup','row','rowdb','hipthrust'],
- MAC=['press','ohpmac','pushup','pulldown','pullclose','rowcable','rowmac','pulloverdb','upright'],
- COURT=['plank','sideplank','crunch','curlup','cablecrunch','legraise','deadbug','birddog','pallof','wheel','carry','neck','wrist'];
+ MAC=['press','inclinemac','ohpmac','pushup','pulldown','pullclose','rowcable','rowmac','pulloverdb','upright'],
+ COURT=['plank','sidebend','sideplank','crunch','curlup','cablecrunch','legraise','deadbug','birddog','pallof','wheel','carry','neck','wrist'];
 const advRest=e=>{const i=pic(e.n);return LONG.includes(i)?180:MOY.includes(i)?150:MAC.includes(i)?120:COURT.includes(i)?60:i?90:120};
 const secs=t=>{const s=String(t).toLowerCase().replace(',','.').replace(/\s*(-|–|à)\s*[\d.]+/,'');let m=s.match(/([\d.]+)\s*(?:min|mn|m|')\s*(\d+)?/);if(m)return m[1]*60+(+m[2]||0);m=s.match(/(\d+)\s*(?:s|"|$)/);return m?(m[1]<10?m[1]*60:+m[1]):0};
 const restTxt=e=>{const v=advRest(e);return e.rest||(v>=60?Math.floor(v/60)+' min'+(v%60?' '+v%60:''):v+' s')};
