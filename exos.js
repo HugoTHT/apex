@@ -6,20 +6,17 @@ const L={t:48,ua:27,fa:25,th:40,sh:40};
 const rad=d=>d*Math.PI/180,lerp=(a,b,k)=>a+(b-a)*k,mix=(a,b,k)=>a===undefined?b:b===undefined?a:Array.isArray(a)?a.map((v,i)=>typeof v==='number'?lerp(v,b[i],k):v):typeof a==='number'?lerp(a,b,k):a;
 const f1=n=>n.toFixed(1);
 /* ---- pinceau : dessine et mesure ---- */
-function brush(){let o='',x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y,r)=>{x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)};
- return{get out(){return o},get box(){return[x0,y0,x1,y1]},ext,
- l(a,b,w,c){ext(...a,w/2);ext(...b,w/2);o+=`<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`},
- c(p,r,c,s){ext(...p,r);o+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${c}"${s?` stroke="${s}" stroke-width="2"`:''}/>`},
- e(p,rx,ry,a,c){o+=`<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${f1(rx)}" ry="${f1(ry)}" transform="rotate(${f1(a)} ${f1(p[0])} ${f1(p[1])})" fill="${c}"/>`},
- poly(P,c){P.forEach(p=>ext(...p,1));o+=`<path d="M${P.map(p=>p.map(f1).join(' ')).join('L')}Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`},
- raw(t){o+=t},
+function brush(){const geo=[];let o='',x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y,r)=>{x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)};
+ return{geo,get out(){return o},get box(){return[x0,y0,x1,y1]},ext,
+ l(a,b,w,c){ext(...a,w/2);ext(...b,w/2);const d=`M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`;geo.push({d});o+=`<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`},
+ c(p,r,c,s){ext(...p,r);geo.push({cx:f1(p[0]),cy:f1(p[1])});o+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${c}"${s?` stroke="${s}" stroke-width="2"`:''}/>`},
+ e(p,rx,ry,a,c){geo.push({cx:f1(p[0]),cy:f1(p[1]),transform:`rotate(${f1(a)} ${f1(p[0])} ${f1(p[1])})`});o+=`<ellipse cx="${f1(p[0])}" cy="${f1(p[1])}" rx="${f1(rx)}" ry="${f1(ry)}" transform="rotate(${f1(a)} ${f1(p[0])} ${f1(p[1])})" fill="${c}"/>`},
+ poly(P,c){P.forEach(p=>ext(...p,1));const d=`M${P.map(p=>p.map(f1).join(' ')).join('L')}Z`;geo.push({d});o+=`<path d="${d}" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`},
+ raw(t){const m=t.match(/transform="([^"]+)/);if(m)geo.push({transform:m[1]});o+=t},
  // contour lisse fermé passant par les points
- sm(P,c,st,w=.9){P.forEach(p=>ext(...p,1));const n=P.length;let d='M'+P[0].map(f1).join(' ');for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[i],q=P[(i+1)%n],e=P[(i+2)%n];d+=`C${f1(b[0]+(q[0]-a[0])/6)} ${f1(b[1]+(q[1]-a[1])/6)} ${f1(q[0]-(e[0]-b[0])/6)} ${f1(q[1]-(e[1]-b[1])/6)} ${f1(q[0])} ${f1(q[1])}`}o+=`<path d="${d}Z" fill="${c}"${st?` stroke="${st}" stroke-width="${w}" stroke-linejoin="round"`:''}/>`},
+ sm(P,c,st,w=.9){P.forEach(p=>ext(...p,1));const n=P.length;let d='M'+P[0].map(f1).join(' ');for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[i],q=P[(i+1)%n],e=P[(i+2)%n];d+=`C${f1(b[0]+(q[0]-a[0])/6)} ${f1(b[1]+(q[1]-a[1])/6)} ${f1(q[0]-(e[0]-b[0])/6)} ${f1(q[1]-(e[1]-b[1])/6)} ${f1(q[0])} ${f1(q[1])}`}geo.push({d:d+'Z'});o+=`<path d="${d}Z" fill="${c}"${st?` stroke="${st}" stroke-width="${w}" stroke-linejoin="round"`:''}/>`},
  // trait fin de définition
- ln(P,c,w=.9){let d='M'+P[0].map(f1).join(' ');for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],q=P[i+1],e=P[i+2]||q;d+=`C${f1(b[0]+(q[0]-a[0])/6)} ${f1(b[1]+(q[1]-a[1])/6)} ${f1(q[0]-(e[0]-b[0])/6)} ${f1(q[1]-(e[1]-b[1])/6)} ${f1(q[0])} ${f1(q[1])}`}o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`},
- // membre effilé, rayon r1 vers r2
- m(a,b,r1,r2,c){ext(...a,r1);ext(...b,r2);const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,n=[-dy/d,dx/d];
-  o+=`<path d="M${f1(a[0]+n[0]*r1)} ${f1(a[1]+n[1]*r1)}A${r1} ${r1} 0 1 1 ${f1(a[0]-n[0]*r1)} ${f1(a[1]-n[1]*r1)}L${f1(b[0]-n[0]*r2)} ${f1(b[1]-n[1]*r2)}A${r2} ${r2} 0 1 1 ${f1(b[0]+n[0]*r2)} ${f1(b[1]+n[1]*r2)}Z" fill="${c}" stroke="${c}" stroke-width=".6" stroke-linejoin="round"/>`}}}
+ ln(P,c,w=.9){let d='M'+P[0].map(f1).join(' ');for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],q=P[i+1],e=P[i+2]||q;d+=`C${f1(b[0]+(q[0]-a[0])/6)} ${f1(b[1]+(q[1]-a[1])/6)} ${f1(q[0]-(e[0]-b[0])/6)} ${f1(q[1]-(e[1]-b[1])/6)} ${f1(q[0])} ${f1(q[1])}`}geo.push({d});o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`}}}
 /* ---- articulations ---- */
 function ik(a,t,l1,l2,s){let dx=t[0]-a[0],dy=t[1]-a[1],d=Math.hypot(dx,dy)||.01;const M=l1+l2-.5,m=Math.abs(l1-l2)+1;if(d>M){dx*=M/d;dy*=M/d;d=M}else if(d<m){dx*=m/d;dy*=m/d;d=m}
  const p=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-p*p)),ux=dx/d,uy=dy/d;return{j:[a[0]+ux*p+uy*h*s,a[1]+uy*p-ux*h*s],e:[a[0]+dx,a[1]+dy]}}
@@ -211,11 +208,49 @@ const R=[
 [/(developpe|presse|press)?.*incline.*(machine|convergent|hammer|iso)|(machine|hammer).*incline/,'inclinemac'],[/incline.*halt|halt.*incline/,'inclinedb'],[/incline/,'incline'],[/chest press|(developpe|presse).*(machine|convergent|hammer|iso|assis|pector)|presse pec/,'press'],[/couche.*halt|developpe.*halt|halt.*couche|decline.*halt/,'benchdb'],[/couche|decline|bench/,'bench'],[/developpe/,'bench']];
 const M={pec:'pectoraux',tri:'triceps',ep:'épaules',dos:'dos',bi:'biceps',abs:'abdos',lomb:'lombaires',trap:'trapèzes',quad:'quadriceps',isch:'ischios',fess:'fessiers',mol:'mollets',add:'adducteurs',av:'avant-bras',cou:'cou'};
 const N={bench:'Développé couché',benchdb:'Développé couché haltères',close:'Couché prise serrée',incline:'Développé incliné',inclinedb:'Incliné haltères',press:'Développé machine',pushup:'Pompes',dips:'Dips',cablefly:'Écarté poulie',pecdeck:'Pec deck',dbfly:'Écarté haltères',ohp:'Militaire debout',ohpsit:'Militaire haltères',ohpmac:'Épaules machine',lateral:'Élévations latérales',latcable:'Latérales poulie',frontraise:'Élévations frontales',upright:'Tirage menton',shrug:'Shrugs',reardelt:'Oiseau',revdeck:'Pec deck inversé',facepull:'Face pull',pullup:'Tractions',chinup:'Tractions serrées',pulldown:'Tirage vertical',pullclose:'Tirage prise serrée',pullover:'Pull-over poulie',pulloverdb:'Pull-over haltère',row:'Rowing barre',rowcable:'Rowing poulie',rowmac:'Rowing machine',rowdb:'Rowing haltère',deadlift:'Soulevé de terre',rdl:'Soulevé roumain',rdldb:'Roumain haltères',goodmorning:'Good morning',backext:'Extension lombaire',squat:'Squat',smith:'Squat guidé',boxsquat:'Box squat',goblet:'Goblet squat',frontsquat:'Front squat',hack:'Hack squat',legpress:'Presse à cuisses',lunge:'Fentes',bulgarian:'Fentes bulgares',stepup:'Step-up',legext:'Leg extension',curlseat:'Leg curl assis',curllie:'Leg curl allongé',hipthrust:'Hip thrust',kick:'Kickback fessier',calf:'Mollets debout',calfseat:'Mollets assis',adduct:'Adducteurs',abduct:'Abducteurs',curl:'Curl barre',curldb:'Curl haltères',hammer:'Curl marteau',curlcable:'Curl poulie',curlinc:'Curl incliné',preacher:'Curl pupitre',pushdown:'Triceps poulie',overhead:'Extension nuque',overcable:'Extension nuque poulie',skull:'Barre au front',trikick:'Kickback triceps',wrist:'Poignets',plank:'Planche',sideplank:'Planche latérale',crunch:'Crunch',curlup:'Curl-up McGill',cablecrunch:'Crunch poulie',legraise:'Relevé de jambes',deadbug:'Dead bug',birddog:'Bird dog',pallof:'Pallof press',wheel:'Roulette abdos',carry:'Marche du fermier',neck:'Cou isométrique',sidebend:'Side bend',inclinemac:'Incliné machine'};
-const pose=(sc,k)=>{const o={};for(const q of new Set([...Object.keys(sc.a),...Object.keys(sc.b)]))o[q]=mix(sc.a[q],sc.b[q],k);
- if(sc.v!=='f'){const need=(e,h,s,n)=>{if(sc.a[e]||sc.b[e]){if(!sc.a[e]||!sc.b[e]){const A=sc.a[e]||joints(sc.a)[n],Z=sc.b[e]||joints(sc.b)[n];o[e]=mix(A,Z,k)}}};need('el','h','es','E');need('kn','f','ks','K')}return o};
-function paint(id,k){const sc=S[id],B=brush();if(!sc.nofloor)B.l([sc.fx?.[0]??20,163],[220,163],1.4,'#cdb79c');sc.bg?.(B);(sc.v==='f'?face:side)(B,pose(sc,k),sc);return B}
+/* ---- mouvement ----
+   Coudes et mains décrivent des arcs autour des articulations, le buste accompagne l'effort,
+   et chaque répétition suit un vrai tempo : effort 1 s, tenue brève, retour freiné 2 s, pause. */
+const wrap=a=>((a+540)%360)-180,ang=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI,dist=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+// segment qui tourne autour de son articulation au lieu de glisser en ligne droite
+const turn=(o,a0,a1,b0,b1,k)=>{const x=ang(a0,a1),d=wrap(ang(b0,b1)-x),l=lerp(dist(a0,a1),dist(b0,b1),k),t=rad(x+d*k);return[o[0]+Math.cos(t)*l,o[1]+Math.sin(t)*l]};
+const DOWN=new Set(['bench','benchdb','close','incline','inclinedb','pushup','dips','squat','smith','boxsquat','goblet','frontsquat','hack','lunge','bulgarian','legpress','rdl','rdldb','goodmorning','wheel']);
+const HOLD=new Set(['plank','sideplank','neck']),SLOW=new Set(['deadbug','birddog','pallof','curlup','wheel','cablecrunch','legraise']);
+const FREE=new Set(['lateral','latcable']),FLY=new Set(['cablefly','dbfly','pecdeck','revdeck']);
+const FIRST=new Set(['squat','smith','boxsquat','goblet','frontsquat','rdl','rdldb','goodmorning']);
+const STAND=new Set(['curl','curldb','hammer','curlcable','pushdown','frontraise','facepull','overhead','overcable','ohp']);
+const same=(p,q)=>p&&q&&Math.abs(p[0]-q[0])<.6&&Math.abs(p[1]-q[1])<.6;
+function pose(sc,k,id,fx){
+ const o={},a=sc.a,b=sc.b;for(const q of new Set([...Object.keys(a),...Object.keys(b)]))o[q]=mix(a[q],b[q],k);
+ if(sc.v==='f'){const Sa=[20,a.s+4],Sb=[20,b.s+4],So=[20,o.s+4];if(FLY.has(id)){const z=Math.sin(k*Math.PI/2),w=1-Math.cos(k*Math.PI/2),q=id==='revdeck'?z:w,m=(q+k)/2;o.e=mix(a.e,b.e,m);o.h=mix(a.h,b.h,m)}else if(!same(a.e,b.e))o.e=turn(So,Sa,a.e,Sb,b.e,k);if(FREE.has(id)&&!same(a.h,b.h))o.h=turn(o.e,a.e,a.h,b.e,b.h,k)}
+ else{
+  // le buste part un peu avant les hanches en descente, et se redresse après les jambes au soulevé
+  if(FIRST.has(id))o.t=lerp(a.t,b.t,Math.pow(k,.82));if(id==='deadlift')o.t=lerp(a.t,b.t,Math.pow(k,1.45));
+  if(o.t>25&&!('hd'in a)&&a.t!==b.t)o.hd=-Math.min(12,(o.t-25)*.22);
+  const Ja=joints(a),Jb=joints(b);
+  if(a.el||b.el){const So=up(o.H,o.t,L.t);o.el=a.fa!==undefined?mix(a.el,b.el,k):turn(So,Ja.S,Ja.E,Jb.S,Jb.E,k);if(a.fa===undefined){if(!same(a.h,b.h)&&!(a.h?.[2]==='r'))o.h=turn(o.el,Ja.E,Ja.A,Jb.E,Jb.A,k);else o.h=mix(Ja.A,Jb.A,k)}}
+  if((a.kn||b.kn)&&!(a.kn&&b.kn))o.kn=mix(Ja.K,Jb.K,k)}
+ if(fx){// respiration et léger accompagnement du corps
+  if(sc.v==='f'){if(!same([0,a.s],[0,b.s])||!FREE.has(id)&&!['upright','sidebend'].includes(id)){}else o.s+=fx.b*.35}
+  else{if(STAND.has(id))o.t-=fx.e*1.8;o.t+=fx.b*.35;o.hd=(o.hd||0)+fx.b*.7}}
+ return o}
+// marche : un pied pousse au sol pendant que l'autre se lève et passe devant
+function gait(sc,p){const f=q=>{q=((q%1)+1)%1;const st=q<.6,u=st?q/.6:(q-.6)/.4,s=u*u*(3-2*u);return st?{f:[lerp(121,79,u),152],l:0}:{f:[lerp(79,121,s),152-Math.sin(u*Math.PI)*13],l:Math.sin(u*Math.PI)}},n=f(p),g=f(p+.5),bob=Math.cos(p*4*Math.PI)*1.3,sw=Math.sin(p*2*Math.PI);
+ return{H:[100,75.5+bob],t:3,f:n.f,ft:n.l*22,h:[103+sw*2,78.5+bob],f2:g.f,toe2:[g.f[0]+13,g.f[1]+3+g.l*5],hd:0}}
+const jerk=x=>x<=0?0:x>=1?1:x*x*x*(x*(x*6-15)+10);
+// position (0 à 1) et effort à l'instant t, avec une petite variation d'une répétition à l'autre
+function tempo(id,t){
+ if(HOLD.has(id))return{k:.5-.5*Math.cos(t/4200*2*Math.PI),e:0};
+ const z=SLOW.has(id)?1.35:1,[c,h,x,w]=[950*z,260*z,1900*z,340*z],T=c+h+x+w,n=Math.floor(t/T),u=t-n*T,v=Math.abs(Math.sin(n*12.99)*43758.5)%1,top=1-v*.025;let k,e=0;
+ if(u<c){const q=u/c;k=jerk(q)*top;e=Math.sin(Math.PI*q)}else if(u<c+h)k=top;else if(u<c+h+x){const q=(u-c-h)/x;k=(1-jerk(q))*top}else k=0;
+ return{k:DOWN.has(id)?1-k:k,e}}
+function paint(id,k,fx){const sc=S[id],B=brush();if(!sc.nofloor)B.l([sc.fx?.[0]??20,163],[220,163],1.4,'#cdb79c');sc.bg?.(B);(sc.v==='f'?face:side)(B,fx&&fx.p!==undefined?gait(sc,fx.p):pose(sc,k,id,fx),sc);return B}
+// une image à l'instant t : on ne change que les coordonnées des formes déjà à l'écran
+function play(svg,id,t){const m=tempo(id,t),fx={b:Math.sin(t/3600*2*Math.PI),e:m.e};if(id==='carry')fx.p=t/1250;const B=paint(id,m.k,fx);
+ if(svg._id!==id||svg._n?.length!==B.geo.length){svg.innerHTML=B.out;svg._n=[...svg.querySelectorAll('path,circle,ellipse,g')];svg._g=[];svg._id=id}
+ B.geo.forEach((g,i)=>{const p=svg._g[i];for(const a in g)if(!p||p[a]!==g[a])svg._n[i].setAttribute(a,g[a])});svg._g=B.geo}
 const boxes={};
-function view(id,r){const K=id+r;if(boxes[K])return boxes[K];const b=[1e9,1e9,-1e9,-1e9];for(const k of[0,.5,1]){const x=paint(id,k).box;b[0]=Math.min(b[0],x[0]);b[1]=Math.min(b[1],x[1]);b[2]=Math.max(b[2],x[2]);b[3]=Math.max(b[3],x[3])}
+function view(id,r){const K=id+r;if(boxes[K])return boxes[K];const b=[1e9,1e9,-1e9,-1e9];for(const k of[0,.25,.5,.75,1]){const x=paint(id,k).box;b[0]=Math.min(b[0],x[0]);b[1]=Math.min(b[1],x[1]);b[2]=Math.max(b[2],x[2]);b[3]=Math.max(b[3],x[3])}
  let w=b[2]-b[0]+16,h=b[3]-b[1]+14;const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;if(w/h<r)w=h*r;else h=w/r;return boxes[K]=[cx-w/2,cy-h/2,w,h].map(f1).join(' ')}
 /* ---- silhouette du suivi : plaques musculaires, demi-corps [écart au centre, hauteur] dessiné en miroir ---- */
 const AT={
@@ -277,5 +312,5 @@ return{ids:Object.keys(S),map:atlas,label:m=>M[m],
  load:id=>{const o={};S[id].m.forEach((m,i)=>o[m]=i?.5:1);(PLUS[id]||[]).forEach(m=>o[m]??=.5);if(id==='deadlift'||id==='rdl'||id==='rdldb')o.isch=o.fess=1;return o},name:id=>N[id],muscles:id=>S[id].m.map(m=>M[m]).join(', '),
  match:n=>R.find(([r])=>r.test(n))?.[1]||null,
  svg:(id,r=1,k=1,c='')=>`<svg class="${c}" viewBox="${view(id,r)}" role="img" aria-label="${N[id]}">${paint(id,k).out}</svg>`,
- frame:(id,k)=>paint(id,k).out}
+ frame:(id,k)=>paint(id,k).out,play,tempo}
 })();

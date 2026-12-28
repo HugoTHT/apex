@@ -34,3 +34,7 @@ Une ligne par exercice. Obligatoires : le nom et séries x reps. PHASE et DÉCHA
 ## Conseil de charge
 
 Toutes les séries en haut de la fourchette : charge + palier. Sinon, même charge et une rep de plus. Deux séances de suite sous la fourchette : environ -5 %. Après 3 semaines d'arrêt : -10 %. Semaine légère : moitié des séries, -10 %.
+
+## Séance
+
+Chrono de repos automatique à chaque série cochée. Téléphone couché : affichage simplifié. Un changement de poids ou de reps vaut pour la série choisie et les suivantes, jamais pour les précédentes.
