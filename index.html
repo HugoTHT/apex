@@ -94,7 +94,7 @@ body:has(.act) main{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))
 <script>/* Ouverture : jamais pendant une séance, ni si les animations sont réduites. Un toucher la passe. */
 {const n=document.getElementById("intro");let d=null;try{d=JSON.parse(localStorage.getItem("apex-v1")).draft}catch(e){}if(d||matchMedia("(prefers-reduced-motion:reduce)").matches)n.remove();else{document.documentElement.classList.add("cine");const end=()=>{n.remove();document.documentElement.classList.remove("cine")};n.addEventListener("pointerdown",()=>{document.documentElement.style.setProperty("--d","0s");n.classList.add("skip");setTimeout(end,180)});setTimeout(end,2350)}}</script>
 <main id="app"></main><nav id="nav"></nav><div id="rest" role="timer"></div><div id="toast" role="status" hidden></div>
-<script src="exos.js?v=32"></script>
+<script src="exos.js?v=34"></script>
 <script>
 {
 const KEY='apex-v1',GH='apex-github',HOSTED=/github\.io$|^localhost$|^127\./.test(location.hostname);
@@ -269,8 +269,9 @@ function mark(id){if(!db.done.includes(id))db.done.push(id);if(phase().sessions.
 /* ---------- illustrations ---------- */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pic=n=>{const i=db.img[norm(n)]||EXOS.match(norm(n));return EXOS.ids.includes(i)?i:null};
-const thumb=n=>{const i=pic(n);return i?EXOS.svg(i,1,1,'th'):'<span class="th"></span>'};
-const figure=(n,edit)=>{const i=pic(n);if(!i)return edit?'':`<button class="lk" data-a="page" data-v="pict">Choisir une image</button>`;return`<div class="fig">${still?EXOS.svg(i,1,0)+EXOS.svg(i,1,1):EXOS.svg(i,2.1,0,'live').replace('<svg',`<svg data-i="${i}"`)}</div><p class="m">En orange : ${EXOS.muscles(i)}</p>`};
+const art=n=>{const i=pic(n);return i&&EXOS.full(norm(n),i)};
+const thumb=n=>{const i=art(n);return i?EXOS.svg(i,1,1,'th'):'<span class="th"></span>'};
+const figure=(n,edit)=>{const i=art(n);if(!i)return edit?'':`<button class="lk" data-a="page" data-v="pict">Choisir une image</button>`;return`<div class="fig">${still?EXOS.svg(i,1,0)+EXOS.svg(i,1,1):EXOS.svg(i,2.1,0,'live').replace('<svg',`<svg data-i="${i}"`)}</div><p class="m">En orange : ${EXOS.muscles(i)}</p>`};
 if(!still)requestAnimationFrame(function loop(t){requestAnimationFrame(loop);const v=document.querySelector('svg.live');if(v&&!document.hidden)EXOS.play(v,v.dataset.i,t)});
 
 /* ---------- écrans ---------- */
