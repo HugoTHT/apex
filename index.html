@@ -1,10 +1,21 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
+<html lang="fr" style="background:#f8f0e4"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>APEX</title>
 <meta name="claude:search" content="Carnet de musculation en français, minimaliste, beige et marron, avec un schéma animé par exercice. On colle un programme de un à trois mois, l'app propose la charge de chaque exercice, on touche un rond par série faite. Calendrier des séances, progression par exercice et modification du programme.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f8f0e4"><meta name="apple-mobile-web-app-title" content="APEX">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="splash-1260x2736.png">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png?v=6"><link rel="icon" href="icon-192.png?v=6">
 <style>
 /* Beige et marron ; l'orange signale un progrès et le muscle travaillé. */
@@ -91,8 +102,8 @@ body:has(.act) main{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))
 .ask.hot{background:#fbe0c2;margin:0 0 22px}.wd{display:flex;gap:5px;margin:8px 0;font-style:normal}.wd u{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:12px;border:1px solid var(--line)}.wd u.d{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style></head><body>
 <div id="intro" aria-hidden="true"><div class="hf hu"><svg viewBox="4 6 94 86"><path d="M52 7L90 91L69 80L51 41L33 79L9 91Z"/></svg><b>APEX</b></div><div class="hf hd2"><svg viewBox="4 6 94 86"><path d="M52 7L90 91L69 80L51 41L33 79L9 91Z"/></svg><b>APEX</b></div><i class="cut"></i></div>
-<script>/* Ouverture : jamais pendant une séance, ni si les animations sont réduites. Un toucher la passe. */
-{const n=document.getElementById("intro");let d=null;try{d=JSON.parse(localStorage.getItem("apex-v1")).draft}catch(e){}if(d||matchMedia("(prefers-reduced-motion:reduce)").matches)n.remove();else{document.documentElement.classList.add("cine");const end=()=>{n.remove();document.documentElement.classList.remove("cine")};n.addEventListener("pointerdown",()=>{document.documentElement.style.setProperty("--d","0s");n.classList.add("skip");setTimeout(end,180)});setTimeout(end,2350)}}</script>
+<script>/* Ouverture : jamais pendant une séance, ni si les animations sont réduites, ni au retour dans la demi-heure. Un toucher la passe. */
+{const n=document.getElementById("intro");let d=null;try{d=Date.now()-(+localStorage.getItem("apex-seen")||0)<18e5||JSON.parse(localStorage.getItem("apex-v1")).draft}catch(e){}if(d||matchMedia("(prefers-reduced-motion:reduce)").matches)n.remove();else{document.documentElement.classList.add("cine");const end=()=>{n.remove();document.documentElement.classList.remove("cine")};n.addEventListener("pointerdown",()=>{document.documentElement.style.setProperty("--d","0s");n.classList.add("skip");setTimeout(end,180)});setTimeout(end,2350)}}</script>
 <main id="app"></main><nav id="nav"></nav><div id="rest" role="timer"></div><div id="toast" role="status" hidden></div>
 <script src="exos.js?v=34"></script>
 <script>
@@ -527,6 +538,6 @@ document.addEventListener('input',e=>{const i=e.target.id;if(i==='imp'){ui.imp=e
 document.addEventListener('focusin',e=>{if(e.target.id==='kg')setTimeout(()=>e.target.select(),0)});
 document.addEventListener('change',async e=>{if(e.target.id==='note')backup();if(e.target.id==='file'){try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;rest=o;if(db.logs.length||db.prog){ui.stop=true;draw()}else A.restore()}catch(x){toast('Ce fichier n’est pas une sauvegarde APEX.')}}});
 const h=window.claude?.hot;h?.snapshot?.(()=>({ui}));history.scrollRestoration='manual';const boot=d=>{if(!db.fix1){db.fix1=1;if(db.prog&&!over()&&!db.draft)db.done=db.done.filter(i=>{const s=find(i);return s&&logged(s,db.week)});save()}const n=db.past.length;db.past=db.past.filter(x=>logsOf(x).length);if(db.past.length<n)save();if(d?.ui)Object.assign(ui,d.ui);draw()};h?.ready?h.ready(boot):boot(h?.data);
-if(HOSTED){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+if(HOSTED){const seen=()=>{try{localStorage.setItem('apex-seen',Date.now())}catch(e){}};addEventListener('pagehide',seen);document.addEventListener('visibilitychange',()=>{if(document.hidden)seen();else navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{})});navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
 }
 </script></body></html>
